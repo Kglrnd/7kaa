@@ -450,6 +450,9 @@ public:
 
 	int		is_treaty_binding(int nationRecno);		// whether a non-aggression pact or defensive alliance with the nation is still running
 	int		has_offensive_pact(int nationRecno, int targetNationRecno=0);
+	int		has_treaty_with(int nationRecno);			// any non-aggression pact, alliance or offensive pact with the nation
+	int		is_call_to_arms_due(int allyNationRecno, int aggressorNationRecno);
+	int		is_allied_with_enemy_of(int nationRecno);	// whether one of our allies is at war with the nation
 	int		treaty_distrust();							// how much other kingdoms distrust this one because of broken treaties (0-100)
 	void		form_offensive_pact(int nationRecno, int targetNationRecno, int pactYears);
 	void		end_offensive_pact(int nationRecno);
@@ -457,7 +460,7 @@ public:
 	void		process_treaties();
 	void		start_war_by_aggressor(int aggressorNationRecno);
 	void		call_allies_to_arms(int aggressorNationRecno);
-	void		join_war_against(int targetNationRecno);
+	void		join_war_against(int targetNationRecno, int defensiveHelp=0);
 
 	void		surrender(int toNationRecno);
 	void		defeated();

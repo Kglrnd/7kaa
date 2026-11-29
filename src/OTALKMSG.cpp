@@ -148,6 +148,11 @@ int TalkMsg::is_valid_to_reply()
 			if( toNation->get_relation_status(talk_para1) == NATION_HOSTILE )
 				return 0;
 
+			//-- or if the requested nation has a treaty with the nation: accepting must never break a treaty --//
+
+			if( toNation->has_treaty_with(talk_para1) )
+				return 0;
+
 			break;
 
 		case TALK_PROPOSE_OFFENSIVE_PACT:
@@ -156,16 +161,8 @@ int TalkMsg::is_valid_to_reply()
 			break;
 
 		case TALK_CALL_TO_ARMS:
-			if( nation_array.is_deleted(talk_para1) )
+			if( !toNation->is_call_to_arms_due(from_nation_recno, talk_para1) )
 				return 0;
-
-			//-- the caller must still be at war with the aggressor, and we must not be fighting it already --//
-
-			if( fromNation->get_relation_status(talk_para1) != NATION_HOSTILE ||
-				 toNation->get_relation_status(talk_para1) == NATION_HOSTILE )
-			{
-				return 0;
-			}
 			break;
 
 		case TALK_REQUEST_BUY_FOOD:

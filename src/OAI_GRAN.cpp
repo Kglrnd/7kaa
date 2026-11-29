@@ -242,7 +242,8 @@ void Nation::think_deal_with_one_enemy(int enemyNationRecno)
 		//--- if this nation is already allied to us, request it to declare war with the enemy ---//
 
 		if( nationRelation->status == NATION_ALLIANCE &&
-			 nationPtr->get_relation_status(enemyNationRecno) != NATION_HOSTILE )
+			 nationPtr->get_relation_status(enemyNationRecno) != NATION_HOSTILE &&
+			 !nationPtr->has_treaty_with(enemyNationRecno) )
 		{
 			if( should_diplomacy_retry(TALK_REQUEST_DECLARE_WAR, i) )
 			{

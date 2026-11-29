@@ -75,6 +75,73 @@ int NationBase::has_offensive_pact(int nationRecno, int targetNationRecno)
 //------- End of function NationBase::has_offensive_pact -------//
 
 
+//------- Begin of function NationBase::has_treaty_with -------//
+//
+// Whether we have any treaty with the nation: a non-aggression pact, a
+// defensive alliance or an offensive pact. A treaty is never broken as
+// a side effect of honouring another one.
+//
+int NationBase::has_treaty_with(int nationRecno)
+{
+	return get_relation_status(nationRecno) >= NATION_FRIENDLY || has_offensive_pact(nationRecno);
+}
+//------- End of function NationBase::has_treaty_with -------//
+
+
+//------- Begin of function NationBase::is_call_to_arms_due -------//
+//
+// Whether our defensive ally can call us to arms against the aggressor.
+//
+// Existing treaties take precedence: if we have a treaty with the
+// aggressor (for example both are our allies), we stay neutral.
+//
+int NationBase::is_call_to_arms_due(int allyNationRecno, int aggressorNationRecno)
+{
+	if( nation_array.is_deleted(allyNationRecno) || nation_array.is_deleted(aggressorNationRecno) )
+		return 0;
+
+	if( allyNationRecno == nation_recno || aggressorNationRecno == nation_recno )
+		return 0;
+
+	if( get_relation_status(allyNationRecno) != NATION_ALLIANCE || !is_treaty_binding(allyNationRecno) )
+		return 0;
+
+	if( nation_array[allyNationRecno]->get_relation_status(aggressorNationRecno) != NATION_HOSTILE )		// the ally is no longer at war
+		return 0;
+
+	if( get_relation_status(aggressorNationRecno) == NATION_HOSTILE )		// already fighting the aggressor
+		return 0;
+
+	return !has_treaty_with(aggressorNationRecno);
+}
+//------- End of function NationBase::is_call_to_arms_due -------//
+
+
+//------- Begin of function NationBase::is_allied_with_enemy_of -------//
+//
+// Whether one of our defensive allies is at war with the nation. We
+// cannot then form a defensive alliance with that nation: no kingdom is
+// allied with both sides of a war.
+//
+int NationBase::is_allied_with_enemy_of(int nationRecno)
+{
+	for( int i=nation_array.size() ; i>0 ; i-- )
+	{
+		if( nation_array.is_deleted(i) || i==nation_recno || i==nationRecno )
+			continue;
+
+		if( get_relation_status(i) == NATION_ALLIANCE &&
+			 nation_array[i]->get_relation_status(nationRecno) == NATION_HOSTILE )
+		{
+			return 1;
+		}
+	}
+
+	return 0;
+}
+//------- End of function NationBase::is_allied_with_enemy_of -------//
+
+
 //------- Begin of function NationBase::treaty_distrust -------//
 //
 // How much other kingdoms distrust this one because of broken treaties.
@@ -274,10 +341,7 @@ void NationBase::call_allies_to_arms(int aggressorNationRecno)
 		if( nation_array.is_deleted(i) || i==nation_recno || i==aggressorNationRecno )
 			continue;
 
-		if( get_relation_status(i) != NATION_ALLIANCE || !is_treaty_binding(i) )
-			continue;
-
-		if( nation_array[i]->get_relation_status(aggressorNationRecno) == NATION_HOSTILE )		// already fighting the aggressor
+		if( !nation_array[i]->is_call_to_arms_due(nation_recno, aggressorNationRecno) )		// not our ally, or it has a treaty with the aggressor
 			continue;
 
 		TalkMsg talkMsg;
@@ -297,32 +361,26 @@ void NationBase::call_allies_to_arms(int aggressorNationRecno)
 
 //------- Begin of function NationBase::join_war_against -------//
 //
-// Go to war with the target nation, ending any treaty with it first.
+// Go to war with the target nation.
 //
-void NationBase::join_war_against(int targetNationRecno)
+// <int> targetNationRecno - the nation to go to war with
+// [int] defensiveHelp     - 1 if we help a defensive ally: this is not an
+//                           aggression and does not call the target's
+//                           allies to arms (default: 0)
+//
+// A treaty with the target is never broken here: the rules for calls to
+// arms and pacts make sure there is none.
+//
+void NationBase::join_war_against(int targetNationRecno, int defensiveHelp)
 {
 	if( nation_array.is_deleted(targetNationRecno) || targetNationRecno == nation_recno )
 		return;
 
-	int relationStatus = get_relation_status(targetNationRecno);
-
-	if( relationStatus == NATION_HOSTILE )
+	if( get_relation_status(targetNationRecno) == NATION_HOSTILE )
 		return;
 
-	//--- end our treaty with the target first (a breach if it is still running) ---//
-
-	if( relationStatus == NATION_ALLIANCE || relationStatus == NATION_FRIENDLY )
-	{
-		TalkMsg endTreatyMsg;
-
-		memset(&endTreatyMsg, 0, sizeof(TalkMsg));
-
-		endTreatyMsg.from_nation_recno = (char) nation_recno;
-		endTreatyMsg.to_nation_recno   = (char) targetNationRecno;
-		endTreatyMsg.talk_id           = relationStatus == NATION_ALLIANCE ? TALK_END_ALLIANCE_TREATY : TALK_END_FRIENDLY_TREATY;
-
-		talk_res.send_talk_msg( &endTreatyMsg, COMMAND_AUTO );
-	}
+	if( has_treaty_with(targetNationRecno) )
+		return;
 
 	//--------- declare war ---------//
 
@@ -333,6 +391,7 @@ void NationBase::join_war_against(int targetNationRecno)
 	declareWarMsg.from_nation_recno = (char) nation_recno;
 	declareWarMsg.to_nation_recno   = (char) targetNationRecno;
 	declareWarMsg.talk_id           = TALK_DECLARE_WAR;
+	declareWarMsg.talk_para1        = defensiveHelp ? 1 : 0;
 
 	talk_res.send_talk_msg( &declareWarMsg, COMMAND_AUTO );
 }

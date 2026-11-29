@@ -176,7 +176,8 @@ void TalkRes::process_accepted_reply(TalkMsg *talkMsg)
 			break;
 
 		case TALK_REQUEST_DECLARE_WAR:
-			if( fromNation->get_relation_status(talkMsg->talk_para1) == NATION_HOSTILE )	// the requesting nation must be at war with the enemy
+			if( fromNation->get_relation_status(talkMsg->talk_para1) == NATION_HOSTILE &&	// the requesting nation must be at war with the enemy
+				 !toNation->has_treaty_with(talkMsg->talk_para1) )		// and accepting never breaks a treaty
 			{
 				TalkMsg talkMsgReply;
 				memset(&talkMsgReply, 0, sizeof(TalkMsg));
@@ -232,7 +233,12 @@ void TalkRes::process_accepted_reply(TalkMsg *talkMsg)
 		}
 
 		case TALK_DECLARE_WAR:
-			toRelation->started_war_on_us_count++;			// how many times this nation has started a war with us, the more the times the worse this nation is.
+		{
+			int defensiveHelp = talkMsg->talk_para1 == 1;		// war declared to help a defensive ally, not an aggression
+
+			if( !defensiveHelp )
+				toRelation->started_war_on_us_count++;			// how many times this nation has started a war with us, the more the times the worse this nation is.
+
 			toNation->set_relation_status(talkMsg->from_nation_recno, NATION_HOSTILE);
 
 			fromRelation->last_talk_reject_date_array[TALK_REQUEST_CEASE_WAR-1] = info.game_date;
@@ -240,13 +246,15 @@ void TalkRes::process_accepted_reply(TalkMsg *talkMsg)
 
 			//--- decrease reputation of the nation which declares war ---//
 
-			if( toNation->reputation > 0 )
+			if( !defensiveHelp && toNation->reputation > 0 )
 				fromNation->change_reputation( -toNation->reputation * 20 / 100 );
 
 			//--- the nation that receives the declaration calls its allies (this may send messages) ---//
 
-			toNation->start_war_by_aggressor(talkMsg->from_nation_recno);
+			if( !defensiveHelp )
+				toNation->start_war_by_aggressor(talkMsg->from_nation_recno);
 			break;
+		}
 
 		case TALK_PROPOSE_OFFENSIVE_PACT:
 		{
@@ -262,7 +270,7 @@ void TalkRes::process_accepted_reply(TalkMsg *talkMsg)
 		{
 			int aggressorNationRecno = talkMsg->talk_para1;
 
-			toNation->join_war_against(aggressorNationRecno);		// this sends messages, talkMsg may be invalid afterwards
+			toNation->join_war_against(aggressorNationRecno, 1);		// 1-defensive help; this sends messages, talkMsg may be invalid afterwards
 			break;
 		}
 

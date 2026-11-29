@@ -341,7 +341,7 @@ int TalkRes::is_offensive_pact_target(int fromNationRecno, int toNationRecno, in
 	Nation* fromNation = nation_array[fromNationRecno];
 	Nation* toNation   = nation_array[toNationRecno];
 
-	//--- both must know the target, and the proposer must not be allied with it ---//
+	//--- both must know the target ---//
 
 	if( !fromNation->get_relation(targetNationRecno)->has_contact ||
 		 !toNation->get_relation(targetNationRecno)->has_contact )
@@ -349,7 +349,10 @@ int TalkRes::is_offensive_pact_target(int fromNationRecno, int toNationRecno, in
 		return 0;
 	}
 
-	return fromNation->get_relation_status(targetNationRecno) != NATION_ALLIANCE;
+	//--- the target must have no treaty with either nation: accepting never breaks a treaty ---//
+
+	return !fromNation->has_treaty_with(targetNationRecno) &&
+			 !toNation->has_treaty_with(targetNationRecno);
 }
 //----- End of function TalkRes::is_offensive_pact_target -------//
 
@@ -419,7 +422,8 @@ int TalkRes::add_declare_war_choices()
 		//--- can only ask another nation to declare war with a nation that is currently at war with our nation ---//
 
 		if( fromNation->get_relation_status(i) == NATION_HOSTILE &&
-			 toNation->get_relation_status(i) != NATION_HOSTILE )
+			 toNation->get_relation_status(i) != NATION_HOSTILE &&
+			 !toNation->has_treaty_with(i) )		// not against a treaty partner of the requested nation
 		{
 			//------ add color bar -------//
 
@@ -639,6 +643,11 @@ int TalkRes::can_send_msg(int toNationRecno, int fromNationRecno, int talkId)
 					 ( relationStatus==NATION_FRIENDLY && nationRelation->treaty_days_left() < 365 );
 
 		case TALK_PROPOSE_ALLIANCE_TREATY:		// defensive alliance, may be renewed in its last year
+			if( fromNation->is_allied_with_enemy_of(toNationRecno) ||		// no kingdom is allied with both sides of a war
+				 toNation->is_allied_with_enemy_of(fromNationRecno) )
+			{
+				return 0;
+			}
 			return relationStatus==NATION_FRIENDLY ||
 					 relationStatus==NATION_NEUTRAL ||
 					 ( relationStatus==NATION_ALLIANCE && nationRelation->treaty_days_left() < 365 );
@@ -973,7 +982,9 @@ void TalkRes::process_rejected_reply(TalkMsg* talkMsgPtr)
 	Nation* toNation = nation_array[talkMsgPtr->to_nation_recno];
 	int     allyNationRecno = talkMsgPtr->from_nation_recno;
 
-	if( toNation->get_relation_status(allyNationRecno) == NATION_ALLIANCE )
+	//--- only a call that is still due counts (the situation may have changed) ---//
+
+	if( toNation->is_call_to_arms_due(allyNationRecno, talkMsgPtr->talk_para1) )
 	{
 		toNation->breach_treaty(allyNationRecno, BREACH_REFUSE_CALL);
 		toNation->end_treaty(allyNationRecno, NATION_NEUTRAL, 0);		// 0 - the breach has been counted already
