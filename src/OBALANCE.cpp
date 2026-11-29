@@ -26,7 +26,7 @@
 //   <race>.hit_points = <percent>    hit points of the race's soldiers
 //   soldier_armor     = 1|0          soldiers use their own armor
 //   persian_god.heal | .power_pray | .range
-//   phoenix.fire_damage | .fire_radius | .fire_interval | .exist_pray
+//   phoenix.fire_damage | .building_damage | .fire_radius | .fire_interval | .exist_pray
 //
 // <race> is norman, maya, greek, viking, persian, chinese, japanese,
 // egyptian, mughul or zulu.
@@ -70,6 +70,7 @@ void Balance::reset()
 	persian_cast_range = CLASSIC;
 
 	phoenix_fire_damage = 0;
+	phoenix_building_damage = 0;
 	phoenix_fire_radius = 1;
 	phoenix_fire_interval = 20;
 	phoenix_exist_pray = CLASSIC;
@@ -149,6 +150,8 @@ int Balance::load(const char *fileName)
 			persian_cast_range = value;
 		else if( !strcmp(key, "phoenix.fire_damage") )
 			phoenix_fire_damage = value;
+		else if( !strcmp(key, "phoenix.building_damage") )
+			phoenix_building_damage = value;
 		else if( !strcmp(key, "phoenix.fire_radius") )
 			phoenix_fire_radius = value;
 		else if( !strcmp(key, "phoenix.exist_pray") )

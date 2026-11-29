@@ -60,10 +60,14 @@ persian_god.power_pray = 70
 #
 # Classic: can only fly around and reveal the map, and costs more pray
 # points to exist (50) than the other gods (30).
-# Now it burns the units of enemy kingdoms and monsters below it.
+# Now it burns everything hostile below it: units and buildings of
+# kingdoms you are at war with, monsters and monster lairs. Independent
+# people, villages and all towns are spared. Burning a lair calls out its
+# monsters, so they come out into the fire.
 #--------------------------------------------------------------------#
 
-phoenix.fire_damage   = 24		# like an attack: about 4 to 5 hit points per fire after armor
-phoenix.fire_radius   = 1		# 1 = the 3x3 locations below the Phoenix
-phoenix.fire_interval = 10		# frames between two fires (10 frames = 1 day)
-phoenix.exist_pray    = 30
+phoenix.fire_damage     = 60	# like an attack: 14 hit points per fire after armor (monsters 150-400)
+phoenix.building_damage = 15	# hit points per fire: a lair (800) burns down in about 4 weeks, a fort (200) in a week
+phoenix.fire_radius     = 2		# 2 = the 5x5 locations below the Phoenix
+phoenix.fire_interval   = 5		# frames between two fires (10 frames = 1 day)
+phoenix.exist_pray      = 30

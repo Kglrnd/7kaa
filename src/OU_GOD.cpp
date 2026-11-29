@@ -24,6 +24,7 @@
 #include <OSYS.h>
 #include <ONATION.h>
 #include <OWORLD.h>
+#include <OWORLDMT.h>
 #include <OEFFECT.h>
 #include <OBALANCE.h>
 #include <OGAME.h>
@@ -34,6 +35,9 @@
 #include <OPOWER.h>
 #include <OU_MARI.h>
 #include <OU_GOD.h>
+#include <OFIRM.h>
+#include <OFIRMID.h>
+#include <OUNITRES.h>
 #include <OWEATHER.h>
 #include <OTORNADO.h>
 
@@ -111,7 +115,7 @@ void UnitGod::pre_process()
 
 	//------- the Phoenix burns enemies below it -------//
 
-	if( god_id == GOD_GREEK && balance.phoenix_fire_damage > 0 && is_visible() &&
+	if( god_id == GOD_GREEK && (balance.phoenix_fire_damage > 0 || balance.phoenix_building_damage > 0) && is_visible() &&
 		 sys.frame_count % balance.phoenix_fire_interval == sprite_recno % balance.phoenix_fire_interval )
 	{
 		phoenix_fire();
@@ -122,14 +126,22 @@ void UnitGod::pre_process()
 
 //--------- Begin of function UnitGod::phoenix_fire --------//
 //
-// The Phoenix burns the units of kingdoms we are at war with, and
-// monsters, within balance.phoenix_fire_radius around it.
+// The Phoenix burns everything hostile within balance.phoenix_fire_radius
+// below it: units of kingdoms we are at war with and monsters, buildings
+// of kingdoms we are at war with and monster lairs. Independent people and
+// villages and all towns are spared.
 //
 void UnitGod::phoenix_fire()
 {
+	enum { PHOENIX_FIRE_EFFECT = 45 };		// 45 - the fire explosion of the catapult fire ball
+
 	int radius = balance.phoenix_fire_radius;
 	int xLoc1 = MAX(0, next_x_loc()-radius), xLoc2 = MIN(MAX_WORLD_X_LOC-1, next_x_loc()+radius);
 	int yLoc1 = MAX(0, next_y_loc()-radius), yLoc2 = MIN(MAX_WORLD_Y_LOC-1, next_y_loc()+radius);
+
+	enum { MAX_BURN_FIRM = 16 };
+	short burnFirmArray[MAX_BURN_FIRM];
+	int   burnFirmCount = 0;
 
 	for( int yLoc=yLoc1 ; yLoc<=yLoc2 ; yLoc++ )
 	{
@@ -137,34 +149,87 @@ void UnitGod::phoenix_fire()
 		{
 			Location* locPtr = world.get_loc(xLoc, yLoc);
 
-			if( !locPtr->has_unit(UNIT_LAND) )
-				continue;
+			//------- burn units -------//
 
-			int   targetRecno = locPtr->unit_recno(UNIT_LAND);
-			Unit* targetUnit  = unit_array[targetRecno];
-
-			if( targetUnit->hit_points <= 0 || targetUnit->cur_action == SPRITE_DIE )
-				continue;
-
-			int targetNationRecno = targetUnit->nation_recno;
-
-			if( targetNationRecno == nation_recno )
-				continue;
-
-			if( targetNationRecno )
+			if( balance.phoenix_fire_damage > 0 && locPtr->has_unit(UNIT_LAND) )
 			{
-				if( nation_array[nation_recno]->get_relation_status(targetNationRecno) != NATION_HOSTILE )
-					continue;
+				int   targetRecno = locPtr->unit_recno(UNIT_LAND);
+				Unit* targetUnit  = unit_array[targetRecno];
+
+				if( targetUnit->hit_points > 0 && targetUnit->cur_action != SPRITE_DIE &&
+					 phoenix_can_burn(targetUnit->nation_recno, unit_res[targetUnit->unit_id]->unit_class == UNIT_CLASS_MONSTER) )
+				{
+					int effectX = targetUnit->cur_x, effectY = targetUnit->cur_y;
+					int isVisible = targetUnit->is_visible();
+
+					hit_target(this, targetUnit, (float) balance.phoenix_fire_damage / ATTACK_SLOW_DOWN, nation_recno);
+
+					if( isVisible )
+						Effect::create(PHOENIX_FIRE_EFFECT, effectX, effectY, SPRITE_DIE, 0, 2, 0);
+				}
 			}
-			else if( unit_res[targetUnit->unit_id]->unit_class != UNIT_CLASS_MONSTER )		// independent people are spared
-				continue;
 
-			hit_target(this, targetUnit, (float) balance.phoenix_fire_damage / ATTACK_SLOW_DOWN, nation_recno);
+			//------- collect buildings, every building burns once per fire -------//
 
-			if( !unit_array.is_deleted(targetRecno) && targetUnit->is_visible() )
-				Effect::create(43, targetUnit->cur_x, targetUnit->cur_y, SPRITE_IDLE, 0, 2, 0);		// 43 - fire spark effect
+			if( balance.phoenix_building_damage > 0 && locPtr->is_firm() && burnFirmCount < MAX_BURN_FIRM )
+			{
+				int i, firmRecno = locPtr->firm_recno();
+
+				for( i=0 ; i<burnFirmCount && burnFirmArray[i] != firmRecno ; i++ );
+
+				if( i==burnFirmCount )
+				{
+					Firm* firmPtr = firm_array[firmRecno];
+
+					if( phoenix_can_burn(firmPtr->nation_recno, firmPtr->firm_id == FIRM_MONSTER) )
+					{
+						burnFirmArray[burnFirmCount++] = firmRecno;
+
+						if( !locPtr->has_unit(UNIT_LAND) )
+							Effect::create(PHOENIX_FIRE_EFFECT, xLoc*ZOOM_LOC_WIDTH, yLoc*ZOOM_LOC_HEIGHT, SPRITE_DIE, 0, 2, 0);
+					}
+				}
+			}
 		}
 	}
+
+	//------- burn the buildings -------//
+	//
+	// hit_firm() takes 1/3 of the damage, it also calls out the monsters
+	// of a lair and the defenders of a fort, and destroys the building at
+	// 0 hit points.
+	//
+	//----------------------------------//
+
+	for( int i=0 ; i<burnFirmCount ; i++ )
+	{
+		if( firm_array.is_deleted(burnFirmArray[i]) )
+			continue;
+
+		Firm* firmPtr = firm_array[burnFirmArray[i]];
+
+		hit_firm(this, firmPtr->loc_x1, firmPtr->loc_y1, (float) balance.phoenix_building_damage * 3, nation_recno);
+	}
+}
+//---------- End of function UnitGod::phoenix_fire ----------//
+
+
+//--------- Begin of function UnitGod::phoenix_can_burn --------//
+//
+// Whether the Phoenix burns a unit or building of this nation.
+//
+// <int> targetNationRecno - the nation of the target, 0 = independent
+// <int> isMonster         - whether it is a monster or a monster lair
+//
+int UnitGod::phoenix_can_burn(int targetNationRecno, int isMonster)
+{
+	if( targetNationRecno == nation_recno )
+		return 0;
+
+	if( targetNationRecno )
+		return nation_array[nation_recno]->get_relation_status(targetNationRecno) == NATION_HOSTILE;
+
+	return isMonster;		// independent people are spared
 }
 //---------- End of function UnitGod::phoenix_fire ----------//
 

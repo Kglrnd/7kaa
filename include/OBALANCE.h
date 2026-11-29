@@ -41,6 +41,7 @@ public:
 	int	persian_cast_range;						// Persian god: cast range, CLASSIC = game data
 
 	int	phoenix_fire_damage;						// Greek Phoenix: damage to each enemy unit below it per fire, 0 = no fire
+	int	phoenix_building_damage;				// Greek Phoenix: hit points each enemy building or monster lair below it loses per fire
 	int	phoenix_fire_radius;						// Greek Phoenix: radius of the fire in locations
 	int	phoenix_fire_interval;					// Greek Phoenix: frames between two fires
 	int	phoenix_exist_pray;						// Greek Phoenix: pray points to exist, CLASSIC = game data

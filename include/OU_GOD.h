@@ -57,6 +57,7 @@ public:
 
 	void cast_power(int castXLoc, int castYLoc);
 	void phoenix_fire();
+	int  phoenix_can_burn(int targetNationRecno, int isMonster);
 
 	//-------------- multiplayer checking codes ---------------//
 	virtual	uint8_t crc8();
