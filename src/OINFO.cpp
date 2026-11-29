@@ -22,6 +22,8 @@
 //Description : Info class
 
 #include <time.h>
+#include <AiLog.h>
+#include <CmdLine.h>
 #include <OVGA.h>
 #include <OIMGRES.h>
 #include <OSPY.h>
@@ -243,6 +245,21 @@ void Info::next_day()
 
 	if( viewing_spy_recno )
 		process_viewing_spy();
+
+	//-------- AI log: yearly statistics -------//
+
+	if( game_month==1 && game_day==1 )
+		ai_log.yearly_snapshot();
+
+	//------ end a -demo game after the number of years given by -years ------//
+
+	if( cmd_line.max_years > 0 && game.game_mode == GAME_DEMO &&
+		 game_date >= game_start_date + cmd_line.max_years*365 )
+	{
+		ai_log.game_summary(0, "year_limit");
+		sys.signal_exit_flag = 2;
+		return;
+	}
 
 	//-------- deadline approaching message -------//
 

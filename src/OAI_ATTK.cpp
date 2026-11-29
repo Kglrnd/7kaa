@@ -22,6 +22,7 @@
 //Description: AI - attacking
 
 #include <stdlib.h>
+#include <AiLog.h>
 #include <ALL.h>
 #include <OUNIT.h>
 #include <OCONFIG.h>
@@ -466,6 +467,10 @@ int Nation::ai_attack_target(int targetXLoc, int targetYLoc, int targetCombatLev
 	ai_attack_target_sync();
 
 	ai_attack_target_execute(!justMoveToFlag);
+
+	AI_LOG(nation_recno, "ATTACK", "target=N%d x=%d y=%d force=%d target_force=%d defense=%d camps=%d",
+		ai_attack_target_nation_recno, targetXLoc, targetYLoc, totalCombatLevel,
+		targetCombatLevel, defenseMode, attack_camp_count);
 
 	return totalCombatLevel;
 }
@@ -926,6 +931,12 @@ int Nation::think_secret_attack()
 
    if( bestNationRecno )
    {
+		if( !get_relation(bestNationRecno)->ai_secret_attack )
+		{
+			AI_LOG(nation_recno, "PLAN_ATTACK", "target=N%d rating=%d target_human=%d",
+				bestNationRecno, bestRating, !nation_array[bestNationRecno]->is_ai());
+		}
+
 		get_relation(bestNationRecno)->ai_secret_attack = 1;
 		return 1;
    }

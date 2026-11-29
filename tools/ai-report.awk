@@ -1,0 +1,92 @@
+#!/usr/bin/awk -f
+#
+# Summarise AI logs written with "7kaa -ailog <file>".
+#
+# Usage: awk -f tools/ai-report.awk ai-runs/seed-*.log
+
+BEGIN { FS = "\t" }
+
+# Turn "a=1 b=x" into the array kv.
+function parse(s,    n, i, parts, p) {
+	delete kv
+	n = split(s, parts, " ")
+	for( i = 1; i <= n; i++ ) {
+		p = index(parts[i], "=")
+		if( p ) kv[substr(parts[i], 1, p-1)] = substr(parts[i], p+1)
+	}
+}
+
+FNR == 1 { games++ }
+
+{
+	ev = $3
+	parse($4)
+	events[ev]++
+}
+
+ev == "RELATION" {
+	rel[kv["from"] "->" kv["to"]]++
+	if( kv["to"] == "hostile" ) wars++
+	if( kv["from"] == "hostile" ) peaces++
+	if( kv["to"] == "alliance" ) alliances++
+	if( (kv["from"] == "alliance" || kv["from"] == "friendly") && kv["to"] != "alliance" ) broken++
+}
+
+ev == "TALK"  { talk[kv["type"]]++ }
+ev == "REPLY" { reply[kv["type"]]++; if( kv["answer"] == "accept" ) accept[kv["type"]]++ }
+
+ev == "ATTACK" {
+	attacks++
+	if( kv["defense"] == 1 ) defenses++
+	if( kv["target"] == "N0" ) attacks_independent++
+	if( kv["target_force"] > 0 ) { ratio_sum += kv["force"] / kv["target_force"]; ratio_n++ }
+}
+
+ev == "PLAN_ATTACK" { plans++; if( kv["target_human"] == 1 ) plans_human++ }
+ev == "CAPTURE"     { captures++; if( kv["started"] == 1 ) captures_started++ }
+ev == "SURRENDER"   { surrenders++ }
+ev == "DEFEATED"    { defeats++ }
+ev == "UNITE_AGAINST" { unites++ }
+
+ev == "NATION" { nations_total++ }
+
+ev == "GAME_END" {
+	survivors_sum += kv["survivors"]
+	end_reason[kv["reason"]]++
+	last_year = substr($1, 1, 4)
+}
+
+function pct(a, b) { return b ? sprintf("%5.1f%%", 100 * a / b) : "   - " }
+function per(a)    { return games ? sprintf("%7.1f", a / games) : "-" }
+
+END {
+	if( !games ) { print "No logs."; exit 1 }
+
+	printf "Games: %d   kingdoms per game: %.1f   survivors at end: %.1f\n", games, nations_total / games, survivors_sum / games
+	printf "Game end:"
+	for( r in end_reason ) printf "  %s=%d", r, end_reason[r]
+	print "\n"
+
+	print "Per game (average)"
+	printf "  wars declared         %s\n", per(wars)
+	printf "  cease-fires           %s\n", per(peaces)
+	printf "  alliances formed      %s\n", per(alliances)
+	printf "  treaties broken       %s\n", per(broken)
+	printf "  attack plans          %s   (against humans %s)\n", per(plans), pct(plans_human, plans)
+	printf "  attacks launched      %s   (defensive %s, on independents %s)\n", per(attacks), pct(defenses, attacks), pct(attacks_independent, attacks)
+	printf "  avg force ratio       %7.2f   (attacker / target)\n", ratio_n ? ratio_sum / ratio_n : 0
+	printf "  capture attempts      %s   (started %s)\n", per(captures), pct(captures_started, captures)
+	printf "  surrenders            %s\n", per(surrenders)
+	printf "  kingdoms defeated     %s\n", per(defeats)
+	printf "  unite against leader  %s\n", per(unites)
+	print ""
+
+	print "Diplomacy: sent / answered / accepted"
+	for( t in talk )
+		printf "  %-26s %6d %6d  %s\n", t, talk[t], reply[t], pct(accept[t], reply[t])
+	print ""
+
+	print "Relation changes"
+	for( r in rel )
+		printf "  %-22s %6d\n", r, rel[r]
+}

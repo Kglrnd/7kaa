@@ -38,6 +38,9 @@ struct CmdLine
 	int		enable_if;
 	int		game_speed;
 	int		rnd;
+	int		max_years;	// end a -demo game after this many years (0 = no limit)
+	const char	*ai_log_path;
+	int		demo_nation_count;	// number of kingdoms in a -demo game (0 = default)
 	StartupMode	startup_mode;
 	char		*join_host;
 

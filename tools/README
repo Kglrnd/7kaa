@@ -3,3 +3,33 @@ the resource archives. To get more information on the format type of each
 resource file, see the development section of the wiki at 7kfans.com.
 
 These programs are not for downstream packaging.
+
+
+AI testing
+----------
+
+The game can run AI-only games without display and log the decisions of
+the AI kingdoms:
+
+  SKDATA=data src/7kaa -demo -noif -speed 99 -rnd 42 -years 20 -nations 7 \
+      -ailog ai.log
+
+  -demo         only AI kingdoms, whole map visible (observer mode)
+  -noif         no display and no sound
+  -speed 99     run as fast as possible
+  -rnd <seed>   random seed, the same seed gives the same map
+  -years <n>    end the game after <n> years (only with -demo)
+  -nations <n>  number of AI kingdoms, 2 to 7 (only with -demo)
+  -ailog <file> write the AI log (works in every game mode)
+
+Leave out -noif and -speed 99 to watch the game.
+
+Every line of the log is tab separated: date, nation ("N<recno>"), event
+and key=value pairs. Events: NATION (personality at start), STATS (yearly
+figures), RELATION, TALK, REPLY, PLAN_ATTACK, ATTACK, CAPTURE, SURRENDER,
+DEFEATED, UNITE_AGAINST, GAME_END and FINAL.
+
+ai-batch.sh runs many games in parallel and prints a summary made with
+ai-report.awk:
+
+  tools/ai-batch.sh -n 50 -y 20 -k 7 -o ai-runs

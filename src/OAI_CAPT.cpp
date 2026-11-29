@@ -22,6 +22,7 @@
 //Description: AI - capturing independent towns
 
 #include <queue>
+#include <AiLog.h>
 #include <ALL.h>
 #include <OCONFIG.h>
 #include <OUNIT.h>
@@ -272,7 +273,12 @@ int Nation::start_capture(int townRecno, int captureUnitRecno)
 
 	//---- see if we have generals in the most populated race, if so build a camp next to the town ----//
 
-	return capture_build_camp(townRecno, majorityRace, captureUnitRecno);
+	int rc = capture_build_camp(townRecno, majorityRace, captureUnitRecno);
+
+	AI_LOG(nation_recno, "CAPTURE", "town=%d owner=N%d pop=%d x=%d y=%d started=%d",
+		townRecno, townPtr->nation_recno, townPtr->population, townPtr->center_x, townPtr->center_y, rc ? 1 : 0);
+
+	return rc;
 }
 //---------- End of function Nation::start_capture ---------//
 

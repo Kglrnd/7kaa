@@ -22,6 +22,7 @@
 //Description : Object Talk
 
 #include <OMOUSE.h>
+#include <AiLog.h>
 #include <OSYS.h>
 #include <OVGA.h>
 #include <OINFO.h>
@@ -782,6 +783,11 @@ void TalkRes::send_talk_msg_now(TalkMsg* talkMsgPtr)
 	talkMsgPtr->date = info.game_date;
 	talkMsgPtr->relation_status = toNation->get_relation_status(talkMsgPtr->from_nation_recno);
 
+	AI_LOG(talkMsgPtr->from_nation_recno, "TALK", "to=N%d type=%s para1=%d para2=%d relation=%s",
+		talkMsgPtr->to_nation_recno, AiLog::talk_name(talkMsgPtr->talk_id),
+		talkMsgPtr->talk_para1, talkMsgPtr->talk_para2,
+		AiLog::relation_name(talkMsgPtr->relation_status));
+
 	talk_msg_array.linkin( talkMsgPtr );
 
 	err_when( nation_array.is_deleted(talkMsgPtr->from_nation_recno) );
@@ -859,6 +865,10 @@ void TalkRes::reply_talk_msg(int talkMsgRecno, char replyType, char remoteAction
 
 	talkMsgPtr->reply_type = replyType;
 	talkMsgPtr->reply_date = info.game_date;
+
+	AI_LOG(talkMsgPtr->to_nation_recno, "REPLY", "from=N%d type=%s answer=%s",
+		talkMsgPtr->from_nation_recno, AiLog::talk_name(talkMsgPtr->talk_id),
+		replyType == REPLY_ACCEPT ? "accept" : "reject");
 
 	switch( fromNation->nation_type )
 	{

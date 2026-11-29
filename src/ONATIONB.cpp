@@ -22,6 +22,7 @@
 //Description : Object Nation - part 1
 
 #include <OSTR.h>
+#include <AiLog.h>
 #include <OSYS.h>
 #include <ODATE.h>
 #include <OBOX.h>
@@ -1117,6 +1118,12 @@ void NationBase::set_relation_status(short nationRecno, char newStatus, char rec
 		return;
 	}
 
+	if( !recursiveCall && nationRelation->status != newStatus )
+	{
+		AI_LOG(nation_recno, "RELATION", "with=N%d from=%s to=%s",
+			nationRecno, AiLog::relation_name(nationRelation->status), AiLog::relation_name(newStatus));
+	}
+
 	//-------------------------------------------------//
 	//
 	// If the nation cease fire or form a friendly/alliance
@@ -1787,6 +1794,8 @@ int NationBase::has_people()
 //
 void NationBase::surrender(int toNationRecno)
 {
+	AI_LOG(nation_recno, "SURRENDER", "to=N%d", toNationRecno);
+
 	news_array.nation_surrender(nation_recno, toNationRecno);
 
 	//---- the king demote himself to General first ----//
@@ -1815,6 +1824,8 @@ void NationBase::surrender(int toNationRecno)
 //
 void NationBase::defeated()
 {
+	AI_LOG(nation_recno, "DEFEATED", "pop=%d units=%d", all_population(), total_unit_count);
+
 	//---- if the defeated nation is the player's nation ----//
 
 	if( nation_recno == nation_array.player_recno )

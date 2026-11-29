@@ -22,6 +22,7 @@
 //Description: AI grand plans
 
 #include <OCONFIG.h>
+#include <AiLog.h>
 #include <OTALKRES.h>
 #include <ORACERES.h>
 #include <OREGIONS.h>
@@ -450,6 +451,7 @@ int Nation::think_unite_against_big_enemy()
 	if( secondBestOverall < compareRating &&
 		 secondBestNationRecno != nation_recno )
 	{
+		AI_LOG(nation_recno, "UNITE_AGAINST", "enemy=N%d join=N%d", enemyNationRecno, secondBestNationRecno);
 		surrender(secondBestNationRecno);
 		return 1;
 	}

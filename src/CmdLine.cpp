@@ -22,6 +22,7 @@
 //Description : Command line processing
 
 #include <CmdLine.h>
+#include <AiLog.h>
 #include <ConfigAdv.h>
 #include <OCONFIG.h>
 #include <OSYS.h>
@@ -32,6 +33,9 @@ CmdLine::CmdLine()
 	enable_audio = 1;
 	enable_if = 1;
 	rnd = 0;
+	max_years = 0;
+	ai_log_path = NULL;
+	demo_nation_count = 0;
 	game_speed = -1;
 	startup_mode = STARTUP_NORMAL;
 	join_host = NULL;
@@ -72,7 +76,13 @@ static int set_startup_mode(StartupMode mode)
 // -name <player name>
 //   Set the name you wish to be known as.
 // -speed <game speed>
-//   Set the initial game speed (not for multiplayer)
+//   Set the initial game speed (not for multiplayer, 99 = as fast as possible)
+// -ailog <file>
+//   Write a log of AI decisions to <file>
+// -years <n>
+//   End a -demo game after <n> game years
+// -nations <n>
+//   Number of AI kingdoms in a -demo game (2 to 7)
 int CmdLine::init(int argc, char **argv)
 {
 	const char *lobbyJoinOption = "-join";
@@ -84,6 +94,9 @@ int CmdLine::init(int argc, char **argv)
 	const char *rndOption = "-rnd";
 	const char *speedOption = "-speed";
 	const char *windowOption = "-win";
+	const char *aiLogOption = "-ailog";
+	const char *yearsOption = "-years";
+	const char *nationsOption = "-nations";
 	for( int i = 1; i < argc; i++ )
 	{
 		if( !strcmp(argv[i], lobbyJoinOption) )
@@ -135,6 +148,34 @@ int CmdLine::init(int argc, char **argv)
 		else if( !strcmp(argv[i], windowOption) )
 		{
 			config_adv.vga_full_screen = 0;
+		}
+		else if( !strcmp(argv[i], aiLogOption) )
+		{
+			if( !have_arg(i, argc, aiLogOption) )
+				return 0;
+			ai_log_path = argv[++i];
+			if( !ai_log.open(ai_log_path) )
+			{
+				sys.show_error_dialog(_("Cannot open the AI log file %s."), ai_log_path);
+				return 0;
+			}
+		}
+		else if( !strcmp(argv[i], yearsOption) )
+		{
+			if( !have_arg(i, argc, yearsOption) )
+				return 0;
+			max_years = atoi(argv[++i]);
+		}
+		else if( !strcmp(argv[i], nationsOption) )
+		{
+			if( !have_arg(i, argc, nationsOption) )
+				return 0;
+			demo_nation_count = atoi(argv[++i]);
+			if( demo_nation_count < 2 || demo_nation_count > MAX_NATION )
+			{
+				sys.show_error_dialog(_("The option %s needs a number from 2 to %d."), nationsOption, MAX_NATION);
+				return 0;
+			}
 		}
 	}
 	return 1;

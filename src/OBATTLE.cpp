@@ -22,6 +22,7 @@
 //Description : Battle Object
 
 #include <OSYS.h>
+#include <AiLog.h>
 #include <OWORLD.h>
 #include <OPOWER.h>
 #include <OCONFIG.h>
@@ -141,7 +142,10 @@ void Battle::run(NewNationPara *mpGame, int mpPlayerCount)
 	}
 	else if( game.game_mode == GAME_DEMO )
 	{
-		create_ai_nation(config.ai_nation_count+1); // no human player
+		if( cmd_line.demo_nation_count > 0 )
+			create_ai_nation(cmd_line.demo_nation_count);
+		else
+			create_ai_nation(config.ai_nation_count+1); // no human player
 	} else {
 		create_ai_nation(config.ai_nation_count);
 	}
@@ -153,6 +157,9 @@ void Battle::run(NewNationPara *mpGame, int mpPlayerCount)
 	//------- update nation statistic -------//
 
 	nation_array.update_statistic();
+
+	ai_log.game_start();
+	ai_log.yearly_snapshot();
 
 	//--- highlight the player's town in the beginning of the game ---//
 

@@ -22,6 +22,7 @@
 //Description : Game ending screen
 
 #include <OVGA.h>
+#include <AiLog.h>
 #include <vga_util.h>
 #include <OVGALOCK.h>
 #include <ODATE.h>
@@ -83,6 +84,8 @@ void Game::game_end(int winNationRecno, int playerDestroyed, int surrenderToNati
 		err_when( playerDestroyed || surrenderToNationRecno || retireFlag );
 		playerStats.set_scenario_play_status(scenario_file_name, nsPlayerStats::PlayStatus::COMPLETED);
 	}
+
+	ai_log.game_summary(winNationRecno, winNationRecno ? "winner" : (playerDestroyed ? "player_destroyed" : "no_winner"));
 
 	//--- skip all game ending screens if in demo mode ---//
 
