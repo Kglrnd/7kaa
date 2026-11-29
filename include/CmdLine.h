@@ -30,6 +30,7 @@ enum StartupMode
 	STARTUP_MULTI_PLAYER,
 	STARTUP_TEST,
 	STARTUP_DEMO,
+	STARTUP_DUEL,
 };
 
 struct CmdLine
@@ -41,6 +42,9 @@ struct CmdLine
 	int		max_years;	// end a -demo game after this many years (0 = no limit)
 	const char	*ai_log_path;
 	int		demo_aggressiveness;	// AI aggressiveness in a -demo game (0 = keep setting)
+	int		duel_race[2];		// -duel: race ids of the two armies
+	int		duel_count;			// -duel: soldiers per army
+	int		duel_combat_level;	// -duel: combat level of the soldiers
 	int		demo_nation_count;	// number of kingdoms in a -demo game (0 = default)
 	StartupMode	startup_mode;
 	char		*join_host;

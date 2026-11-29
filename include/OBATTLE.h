@@ -47,6 +47,8 @@ public:
 	void	run_loaded();
 	void	run_replay();
 	void	run_test();
+	void	run_duel();
+	void	duel_next_day();
 
 private:
 	void 	create_ai_nation(int aiNationCount);

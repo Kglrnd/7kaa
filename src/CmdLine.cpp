@@ -22,6 +22,7 @@
 //Description : Command line processing
 
 #include <CmdLine.h>
+#include <stdio.h>
 #include <AiLog.h>
 #include <ConfigAdv.h>
 #include <OCONFIG.h>
@@ -36,6 +37,9 @@ CmdLine::CmdLine()
 	max_years = 0;
 	ai_log_path = NULL;
 	demo_nation_count = 0;
+	duel_race[0] = duel_race[1] = 0;
+	duel_count = 0;
+	duel_combat_level = 0;
 	demo_aggressiveness = 0;
 	game_speed = -1;
 	startup_mode = STARTUP_NORMAL;
@@ -84,6 +88,9 @@ static int set_startup_mode(StartupMode mode)
 //   End a -demo game after <n> game years
 // -nations <n>
 //   Number of AI kingdoms in a -demo game (2 to 7)
+// -duel <raceA>,<raceB>,<count>,<combat level>
+//   Fight two armies of soldiers of the two races (race ids 1-10) without
+//   anything else, log the result with -ailog and quit (for balancing)
 // -cfg <name>=<value>
 //   Set an option of config.txt, overriding the file
 // -aggr <n>
@@ -104,13 +111,14 @@ int CmdLine::init(int argc, char **argv)
 	const char *nationsOption = "-nations";
 	const char *cfgOption = "-cfg";
 	const char *aggrOption = "-aggr";
+	const char *duelOption = "-duel";
 
 	//--- find -demo -noif first, so errors in any option never open a dialog without display ---//
 
 	int hasDemo = 0, hasNoIf = 0;
 	for( int i = 1; i < argc; i++ )
 	{
-		if( !strcmp(argv[i], demoOption) )
+		if( !strcmp(argv[i], demoOption) || !strcmp(argv[i], duelOption) )
 			hasDemo = 1;
 		else if( !strcmp(argv[i], noIfOption) )
 			hasNoIf = 1;
@@ -188,6 +196,20 @@ int CmdLine::init(int argc, char **argv)
 			if( !have_arg(i, argc, yearsOption) )
 				return 0;
 			max_years = atoi(argv[++i]);
+		}
+		else if( !strcmp(argv[i], duelOption) )
+		{
+			if( !have_arg(i, argc, duelOption) )
+				return 0;
+			if( sscanf(argv[++i], "%d,%d,%d,%d", &duel_race[0], &duel_race[1], &duel_count, &duel_combat_level) != 4 ||
+				 duel_race[0] < 1 || duel_race[0] > MAX_RACE || duel_race[1] < 1 || duel_race[1] > MAX_RACE ||
+				 duel_count < 1 || duel_count > 50 || duel_combat_level < 1 || duel_combat_level > 100 )
+			{
+				sys.show_error_dialog(_("The option %s needs <race>,<race>,<count 1-50>,<combat level 1-100>."), duelOption);
+				return 0;
+			}
+			if( !set_startup_mode(STARTUP_DUEL) )
+				return 0;
 		}
 		else if( !strcmp(argv[i], cfgOption) )
 		{

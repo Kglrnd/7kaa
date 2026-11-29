@@ -54,3 +54,19 @@ always keeps that much to sell to its towns. 0 restores the classic rule.
 config.txt option ai_unite_by_surrender (default false): set it to true for
 the classic rule that weak AI kingdoms surrender to another AI kingdom,
 without payment, to unite against the leading kingdom.
+
+Race balance
+------------
+
+  SKDATA=data src/7kaa -duel 1,5,20,50 -noif -speed 99 -ailog duel.log
+
+fights two armies of 20 soldiers of race 1 and race 5 at combat level 50
+on open land until one is wiped out (at most two game years) and writes a
+DUEL line with the winner and the survivors. Race ids: 1 Norman, 2 Maya,
+3 Greek, 4 Viking, 5 Persian, 6 Chinese, 7 Japanese, 8 Egyptian, 9 Mughul,
+10 Zulu.
+
+duel-matrix.sh fights every pair of races on both sides of several maps
+and combat levels and prints the win rates:
+
+  tools/duel-matrix.sh -n 10 -c 20 -l "20 50 80 100"

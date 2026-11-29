@@ -37,6 +37,7 @@ bin_PROGRAMS = 7kaa
 	OAI_UNIT.cpp \
 	OANLINE.cpp \
 	OBATTLE.cpp \
+	OBATTLED.cpp \
 	OBLOB.cpp \
 	OBOX.cpp \
 	OBULLET.cpp \

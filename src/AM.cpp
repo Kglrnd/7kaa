@@ -377,6 +377,13 @@ int main(int argc, char **argv)
 		battle.run_test();
 		game.deinit();
 		break;
+	case STARTUP_DUEL:
+		config.help_mode = NO_HELP;
+		game.init();
+		game.game_mode = GAME_DEMO;
+		battle.run_duel();
+		game.deinit();
+		break;
 	case STARTUP_DEMO:
 		mouse_cursor.set_icon(CURSOR_NORMAL);
 		sys.disp_fps_flag = 1;

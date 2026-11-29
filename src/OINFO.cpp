@@ -23,6 +23,7 @@
 
 #include <time.h>
 #include <AiLog.h>
+#include <OBATTLE.h>
 #include <CmdLine.h>
 #include <OVGA.h>
 #include <OIMGRES.h>
@@ -245,6 +246,14 @@ void Info::next_day()
 
 	if( viewing_spy_recno )
 		process_viewing_spy();
+
+	//-------- -duel: check whether the fight is over -------//
+
+	if( cmd_line.startup_mode == STARTUP_DUEL )
+	{
+		battle.duel_next_day();
+		return;
+	}
 
 	//-------- AI log: yearly statistics -------//
 
