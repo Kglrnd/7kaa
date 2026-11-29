@@ -788,6 +788,12 @@ int Unit::searching(int destXLoc, int destYLoc, int preserveAction, short search
 
 						result_node_array = seek_path.get_result(result_node_count, result_path_dist);
 						seek_path.set_sub_mode(); // reset sub_mode searching
+
+						//--- the limit of set_search_tries() is for this search only. Classic: it was never reset
+						//    after a search, so all later searches of all units were limited to 100 nodes and
+						//    units stopped halfway on long ways ---//
+						if(unit_search_tries_flag)
+							reset_search_tries();
 					}
 					else	// use path_reuse
 					{

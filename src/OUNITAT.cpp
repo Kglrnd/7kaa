@@ -465,11 +465,11 @@ void Unit::unit_auto_guarding(Unit *attackUnit)
 	if( ai_action_id )
 		nation_array[nation_recno]->action_failure(ai_action_id, sprite_recno);
 
-	if(in_auto_defense_mode())
-		set_search_tries(AUTO_DEFENSE_SEARCH_TRIES);
-
 	if(!attackUnit->is_visible())
 		return;
+
+	if(in_auto_defense_mode())
+		set_search_tries(AUTO_DEFENSE_SEARCH_TRIES);		// only for the search of this unit, reset after it
 
 	//--------------------------------------------------------------------------------//
 	// checking for ship processing trading
@@ -488,7 +488,11 @@ void Unit::unit_auto_guarding(Unit *attackUnit)
 				int attackDistance = cal_distance(targetXLoc, targetYLoc, targetSpriteInfo->loc_width, targetSpriteInfo->loc_height);
 				int maxAttackRange = max_attack_range();
 				if(maxAttackRange<attackDistance)
+				{
+					if(unit_search_tries_flag)
+						reset_search_tries();		// no search, don't limit the next search of another unit
 					return; // can't attack the target
+				}
 			}
 		}
 	}
