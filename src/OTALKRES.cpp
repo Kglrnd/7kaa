@@ -562,6 +562,12 @@ int TalkRes::add_give_tech_choices()
 //----- End of function TalkRes::add_give_tech_choices -------//
 
 
+//--- amounts that can be offered for a throne, by players and the AI alike ---//
+
+const int surrender_offer_amount_array[SURRENDER_OFFER_COUNT] =
+	{ 5000, 10000, 20000, 30000, 50000, 75000, 100000, 150000, 200000, 300000, 500000 };
+
+
 //---- Begin of function TalkRes::add_request_surrender_choices ------//
 //
 int TalkRes::add_request_surrender_choices()
@@ -571,16 +577,14 @@ int TalkRes::add_request_surrender_choices()
 
 	choice_question = _("How much do you offer?");
 
-	static const char* strArray[] = { "$5000.", "$7500.", "$10000.",
-		"$15000.", "$20000.", "$30000.", "$40000.", "$50000." };
+	static const char* strArray[SURRENDER_OFFER_COUNT] = { "$5,000.", "$10,000.", "$20,000.", "$30,000.",
+		"$50,000.", "$75,000.", "$100,000.", "$150,000.", "$200,000.", "$300,000.", "$500,000." };
 
-	static int amtArray[] = { 5000, 7500, 10000, 15000, 20000, 30000, 40000, 50000 };
-
-	for( int i=0 ; i<8 ; i++ )
+	for( int i=0 ; i<SURRENDER_OFFER_COUNT ; i++ )
 	{
-		if( (~nation_array)->cash >= amtArray[i] )
+		if( (~nation_array)->cash >= surrender_offer_amount_array[i] )
 		{
-			add_talk_choice( strArray[i], amtArray[i]/10 );		// divided by 10 to cope with the limit of <short>
+			add_talk_choice( strArray[i], surrender_offer_amount_array[i] / SURRENDER_OFFER_UNIT );		// divided to cope with the limit of <short>
 		}
 	}
 

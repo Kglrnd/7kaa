@@ -1064,11 +1064,11 @@ int Nation::consider_military_aid(TalkMsg* talkMsg)
 int Nation::consider_accept_surrender_request(TalkMsg* talkMsg)
 {
 	Nation* nationPtr = nation_array[talkMsg->from_nation_recno];
-	int    offeredAmt = talkMsg->talk_para1 * 10;			// *10 to restore its original value which has been divided by 10 to cope with <short> upper limit
+	int    offeredAmt = talkMsg->talk_para1 * SURRENDER_OFFER_UNIT;		// restore its original value which has been divided to cope with <short> upper limit
 
-	//---- don't surrender to the player if the player is already the most powerful nation ---//
+	//---- classic: don't surrender to the player if the player is already the most powerful nation ---//
 
-	if( (!config_adv.ai_human_bias || !nationPtr->is_ai()) && config.ai_aggressiveness >= OPTION_HIGH )
+	if( config_adv.ai_human_bias && !nationPtr->is_ai() && config.ai_aggressiveness >= OPTION_HIGH )
 	{
 		if( nation_array.max_overall_nation_recno == nationPtr->nation_recno )
 			return 0;
@@ -1106,9 +1106,21 @@ int Nation::consider_accept_surrender_request(TalkMsg* talkMsg)
 
 	int surrenderToRating = ai_surrender_to_rating(talkMsg->from_nation_recno);
 
-	surrenderToRating += 100 * offeredAmt / 13000;
+	//--- the money counts relative to the size of our kingdom: a large kingdom is more expensive ---//
+
+	int priceUnit = 13000 + 30 * all_population();
+
+	surrenderToRating += (int) (100.0 * offeredAmt / priceUnit);
 
 	int acceptRating = overall_rank_rating()*13 + 100;
+
+	//--- the leading kingdom has to pay a premium (it is not refused outright any more) ---//
+
+	if( !config_adv.ai_human_bias && config.ai_aggressiveness >= OPTION_HIGH &&
+		 nation_array.max_overall_nation_recno == nationPtr->nation_recno )
+	{
+		acceptRating += 150;
+	}
 
 	//------ AI aggressiveness effects (classic: favour AI kingdoms) -------//
 

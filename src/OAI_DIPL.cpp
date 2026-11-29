@@ -1052,14 +1052,12 @@ int Nation::think_request_surrender()
 
 	int offerAmount = (int)cash - MIN(5000, (int)fixed_expense_365days());
 
-	static int amtArray[] = { 5000, 7500, 10000, 15000, 20000, 30000, 40000, 50000 };
-
 	int i;
-	for( i=7 ; i>=0 ; i-- )
+	for( i=SURRENDER_OFFER_COUNT-1 ; i>=0 ; i-- )		// the same amounts the player can offer
 	{
-		if( offerAmount >= amtArray[i] )
+		if( offerAmount >= surrender_offer_amount_array[i] )
 		{
-			offerAmount = amtArray[i];
+			offerAmount = surrender_offer_amount_array[i];
 			break;
 		}
 	}
@@ -1101,7 +1099,7 @@ int Nation::think_request_surrender()
 		//-------------------------------------------//
 
 		talk_res.ai_send_talk_msg(nationRecno, nation_recno,
-			TALK_REQUEST_SURRENDER, offerAmount/10 );			// divide by 10 to cope with <short>'s upper limit
+			TALK_REQUEST_SURRENDER, offerAmount/SURRENDER_OFFER_UNIT );			// divide to cope with <short>'s upper limit
 
 		return 1;
 	}

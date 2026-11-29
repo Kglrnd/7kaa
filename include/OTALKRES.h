@@ -56,6 +56,12 @@ enum { REPLY_NOT_NEEDED,		// do not need a reply for this messge, it's an inform
 
 int treaty_years(int talkPara);		// duration of a treaty from a talk parameter
 
+//--- offers to purchase a throne: talk_para1 is the amount / SURRENDER_OFFER_UNIT (to fit into <short>) ---//
+
+enum { SURRENDER_OFFER_UNIT = 100, SURRENDER_OFFER_COUNT = 11 };
+
+extern const int surrender_offer_amount_array[SURRENDER_OFFER_COUNT];
+
 #pragma pack(1)
 struct TalkMsg
 {

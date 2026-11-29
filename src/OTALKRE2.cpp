@@ -297,7 +297,7 @@ void TalkRes::process_accepted_reply(TalkMsg *talkMsg)
 
 		case TALK_REQUEST_SURRENDER:
 		{
-			float offeredAmt = (float) talkMsg->talk_para1 * 10;		// * 10 is to restore its original value. It has been divided by 10 to cope with the upper limit of <short>
+			float offeredAmt = (float) talkMsg->talk_para1 * SURRENDER_OFFER_UNIT;		// restore its original value. It has been divided to cope with the upper limit of <short>
 
 			toNation->add_income(INCOME_TRIBUTE, offeredAmt);
 			fromNation->add_expense(EXPENSE_TRIBUTE, offeredAmt);

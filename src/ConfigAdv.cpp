@@ -228,6 +228,7 @@ err_out:
 void ConfigAdv::reset()
 {
 	ai_human_bias = 0;
+	ai_unite_by_surrender = 0;
 	firm_mobilize_civilian_aggressive = 0;
 	firm_migrate_stricter_rules = 1;
 
@@ -299,6 +300,12 @@ int ConfigAdv::set(char *name, char *value)
 		char *key;
 		if( !read_key(value, &key, &event) || !mouse.bind_key(event.type, key) )
 			return 0;
+	}
+	else if( !strcmp(name, "ai_unite_by_surrender") )
+	{
+		if( !read_bool(value, &ai_unite_by_surrender) )
+			return 0;
+		update_check_sum(name, value);
 	}
 	else if( !strcmp(name, "ai_human_bias") )
 	{

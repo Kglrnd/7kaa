@@ -50,3 +50,7 @@ alike and the aggressiveness setting means general willingness to fight.
 config.txt option market_reserve_for_owner (default 100): caravans of other
 kingdoms cannot buy the last units of each goods in a market, so the owner
 always keeps that much to sell to its towns. 0 restores the classic rule.
+
+config.txt option ai_unite_by_surrender (default false): set it to true for
+the classic rule that weak AI kingdoms surrender to another AI kingdom,
+without payment, to unite against the leading kingdom.

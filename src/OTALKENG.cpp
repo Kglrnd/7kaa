@@ -1320,12 +1320,12 @@ void TalkMsg::request_surrender()
 		if( viewing_nation_recno == from_nation_recno )
 		{
 			// TRANSLATORS: You offer <Amount> for the throne of <King>'s Kingdom<Color>.
-			snprintf(str, MAX_STR_LEN+1, _("You offer %s for the throne of %s's Kingdom%s."), misc.format(talk_para1*10), TO_NATION, TO_COLOR);
+			snprintf(str, MAX_STR_LEN+1, _("You offer %s for the throne of %s's Kingdom%s."), misc.format(talk_para1*SURRENDER_OFFER_UNIT), TO_NATION, TO_COLOR);
 		}
 		else
 		{
 			// TRANSLATORS: To unite our two Kingdoms under his rule, King <Name> offers <Amount> for your throne.
-			snprintf(str, MAX_STR_LEN+1, _("To unite our two Kingdoms under his rule, King %s offers %s for your throne."), from_king_name(), misc.format(talk_para1*10));
+			snprintf(str, MAX_STR_LEN+1, _("To unite our two Kingdoms under his rule, King %s offers %s for your throne."), from_king_name(), misc.format(talk_para1*SURRENDER_OFFER_UNIT));
 		}
 	}
 	else
