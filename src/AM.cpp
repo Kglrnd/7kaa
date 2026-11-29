@@ -59,6 +59,8 @@
 #include <ORACERES.h>
 #include <OREBEL.h>
 #include <OREMOTE.h>
+#include <OSaveGameProvider.h>
+#include <AiLog.h>
 #include <OSPATH.h>
 #include <OSITE.h>
 #include <OSPREUSE.h>
@@ -410,6 +412,41 @@ int main(int argc, char **argv)
 		info.init_random_seed(cmd_line.rnd);
 		battle.run(0);
 		game.deinit();
+		break;
+	case STARTUP_LOAD:		// -load: continue a saved game, without display with -noif
+		{
+			config.help_mode = NO_HELP;
+
+			SaveGameInfo saveGameInfo;
+			int rc;
+
+			if( cmd_line.load_path[0] == '/' )
+				rc = SaveGameProvider::load_game_from_file(cmd_line.load_path, &saveGameInfo);
+			else
+				rc = SaveGameProvider::load_game(cmd_line.load_path, &saveGameInfo);	// in the saved game directory
+
+			ai_log.event(0, "LOAD", "file=%s loaded=%d", cmd_line.load_path, rc);
+
+			if( rc > 0 )
+			{
+				// game_mode is not saved: a game without a human kingdom is a -demo game
+				game.game_mode = nation_array.player_recno ? GAME_SINGLE_PLAYER : GAME_DEMO;
+
+				if( cmd_line.game_speed >= 0 )
+					sys.set_speed(cmd_line.game_speed, COMMAND_AUTO);
+				else
+					sys.set_speed(9, COMMAND_AUTO);
+
+				if( cmd_line.resave )
+					cmd_line.save_test_pending = 1;		// saved as RESAVE.SAV at the start of the first frame
+
+				battle.run_loaded();
+			}
+			else if( cmd_line.enable_if )
+				sys.show_error_dialog(_("Cannot load the saved game %s."), cmd_line.load_path);
+
+			game.deinit();
+		}
 		break;
 	default:
 		game.main_menu();

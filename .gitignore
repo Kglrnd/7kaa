@@ -103,3 +103,4 @@ tools/icnpack
 /duel-runs/
 /build-asan/
 /sanitize-runs/
+/savetest-runs/

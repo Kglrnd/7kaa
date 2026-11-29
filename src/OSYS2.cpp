@@ -43,6 +43,8 @@
 #include <OGAME.h>
 #include <OWORLD.h>
 #include <OSYS.h>
+#include <OSaveGameProvider.h>
+#include <AiLog.h>
 #include <ORAWRES.h>
 #include <OTALKRES.h>
 #include <OWEATHER.h>
@@ -117,6 +119,15 @@ void Sys::detect()
 //
 void Sys::process()
 {
+	//------- -savetest: save the game between two frames -------//
+
+	if( cmd_line.save_test_pending )
+	{
+		cmd_line.save_test_pending = 0;
+		int ok = SaveGameProvider::save_game(cmd_line.resave ? "RESAVE.SAV" : "SAVETEST.SAV");
+		ai_log.event(0, "SAVETEST", "saved=%d frame=%u", ok, frame_count);
+	}
+
 	//------- update frame count and is_sync_frame --------//
 
 	frame_count++;

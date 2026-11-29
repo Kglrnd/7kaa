@@ -32,6 +32,7 @@ enum StartupMode
 	STARTUP_DEMO,
 	STARTUP_DUEL,
 	STARTUP_MAPSCAN,
+	STARTUP_LOAD,
 };
 
 struct CmdLine
@@ -48,6 +49,10 @@ struct CmdLine
 	int		duel_count;			// -duel: soldiers per army
 	int		duel_combat_level;	// -duel: combat level of the soldiers
 	int		demo_nation_count;	// number of kingdoms in a -demo game (0 = default)
+	int		save_test_days;		// -savetest: save the game this many days after the start (0 = no)
+	int		save_test_pending;	// the save of -savetest is done at the start of the next frame
+	const char	*load_path;		// -load: saved game to load and continue
+	int		resave;				// -resave: save the loaded game again at once to RESAVE.SAV (save/load test)
 	StartupMode	startup_mode;
 	char		*join_host;
 

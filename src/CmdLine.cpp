@@ -38,6 +38,10 @@ CmdLine::CmdLine()
 	ai_log_path = NULL;
 	balance_path = NULL;
 	demo_nation_count = 0;
+	save_test_days = 0;
+	save_test_pending = 0;
+	load_path = NULL;
+	resave = 0;
 	duel_race[0] = duel_race[1] = 0;
 	duel_count = 0;
 	duel_combat_level = 0;
@@ -98,6 +102,16 @@ static int set_startup_mode(StartupMode mode)
 //   -ailog and quit
 // -balance <file>
 //   Read the race balance values from <file> instead of balance.txt
+// -load <file>
+//   Load the saved game <file> (a name in the saved game directory or a
+//   full path) and continue it; with -noif without display and sound,
+//   -years ends it after <n> years since its start
+// -savetest <days>
+//   Save a -demo game <days> after its start to SAVETEST.SAV in the saved
+//   game directory and continue (for testing saving and loading)
+// -resave
+//   With -load: save the loaded game again before the first frame to
+//   RESAVE.SAV, it should be identical to the loaded file
 // -fps
 //   Show the frames per second in the game view
 // -cfg <name>=<value>
@@ -124,13 +138,17 @@ int CmdLine::init(int argc, char **argv)
 	const char *balanceOption = "-balance";
 	const char *mapScanOption = "-mapscan";
 	const char *fpsOption = "-fps";
+	const char *loadOption = "-load";
+	const char *saveTestOption = "-savetest";
+	const char *resaveOption = "-resave";
 
 	//--- find -demo -noif first, so errors in any option never open a dialog without display ---//
 
 	int hasDemo = 0, hasNoIf = 0;
 	for( int i = 1; i < argc; i++ )
 	{
-		if( !strcmp(argv[i], demoOption) || !strcmp(argv[i], duelOption) || !strcmp(argv[i], mapScanOption) )
+		if( !strcmp(argv[i], demoOption) || !strcmp(argv[i], duelOption) || !strcmp(argv[i], mapScanOption) ||
+			 !strcmp(argv[i], loadOption) )
 			hasDemo = 1;
 		else if( !strcmp(argv[i], noIfOption) )
 			hasNoIf = 1;
@@ -172,9 +190,32 @@ int CmdLine::init(int argc, char **argv)
 		{
 			sys.disp_fps_flag = 1;		// show the frames per second in the game view
 		}
+		else if( !strcmp(argv[i], loadOption) )
+		{
+			if( !have_arg(i, argc, loadOption) )
+				return 0;
+			if( !set_startup_mode(STARTUP_LOAD) )
+				return 0;
+			load_path = argv[++i];
+		}
+		else if( !strcmp(argv[i], resaveOption) )
+		{
+			resave = 1;
+		}
+		else if( !strcmp(argv[i], saveTestOption) )
+		{
+			if( !have_arg(i, argc, saveTestOption) )
+				return 0;
+			save_test_days = atoi(argv[++i]);
+			if( save_test_days < 1 )
+			{
+				sys.show_error_dialog(_("The option %s needs a number of days of at least 1."), saveTestOption);
+				return 0;
+			}
+		}
 		else if( !strcmp(argv[i], noIfOption) )
 		{
-			if( cmd_line.startup_mode == STARTUP_DEMO )
+			if( cmd_line.startup_mode == STARTUP_DEMO || cmd_line.startup_mode == STARTUP_LOAD )
 			{
 				enable_audio = 0;
 				enable_if = 0;

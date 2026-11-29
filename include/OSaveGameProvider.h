@@ -60,7 +60,7 @@ public:
 	// Loads the scenario whose full path is given by filePath. Returns 1, 0, or -1 for resp. success, recoverable failure, or failure.
 	static int load_scenario(const char* filePath);
 
-private:
+	// Loads the game given by the full filePath as the current game (e.g. -load). Returns 1, 0, or -1 like load_game().
 	static int load_game_from_file(const char* filePath, SaveGameInfo* /*out*/ saveGameInfo);
 };
 

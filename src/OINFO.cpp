@@ -262,7 +262,15 @@ void Info::next_day()
 
 	//------ end a -demo game after the number of years given by -years ------//
 
-	if( cmd_line.max_years > 0 && game.game_mode == GAME_DEMO &&
+	//------ -savetest: save the game at the start of the next frame, like the player saves between frames ------//
+
+	if( cmd_line.save_test_days > 0 && game.game_mode == GAME_DEMO &&
+		 game_date == game_start_date + cmd_line.save_test_days )
+	{
+		cmd_line.save_test_pending = 1;
+	}
+
+	if( cmd_line.max_years > 0 && (game.game_mode == GAME_DEMO || cmd_line.startup_mode == STARTUP_LOAD) &&
 		 game_date >= game_start_date + cmd_line.max_years*365 )
 	{
 		ai_log.game_summary(0, "year_limit");

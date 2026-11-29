@@ -102,3 +102,24 @@ with it and lists every distinct finding once, for example
 
 The full reports with call stacks are in sanitize-runs/report-*. Run it
 after bigger changes; it needs ./configure to have run in the source tree.
+
+savetest-batch.sh
+-----------------
+
+Tests saving and loading. Every game A saves on a day (-savetest <days>)
+and plays on, game B loads that saved game (-load <file>) and plays to the
+same end. The AI logs after the save day must be identical; every
+difference shows data that saving or loading lost. With -a it uses the
+sanitizer build (tools/sanitize-batch.sh -b), so memory errors while
+saving and loading are reported too:
+
+  tools/savetest-batch.sh -n 48 -y 15
+  tools/savetest-batch.sh -a -n 32 -y 12
+
+For a difference, the saved game is kept as savetest-runs/save-<seed>.sav.
+src/7kaa -load <file> -resave -noif saves it again at once to RESAVE.SAV
+in the saved game directory; comparing both files shows which data does
+not come back the same.
+
+-load <file> also continues any saved game without display (-noif) or
+with it, for example to measure a slow late game.

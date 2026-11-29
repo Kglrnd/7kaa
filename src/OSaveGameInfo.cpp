@@ -33,12 +33,30 @@ SaveGameInfo SaveGameInfoFromCurrentGame(const char* newFileName)
 
 	strcpy(saveGameInfo.file_name, scenario_file_name);
 
-	Nation* playerNation = ~nation_array;
-	strncpy( saveGameInfo.player_name, playerNation->king_name(), HUMAN_NAME_LEN );
-	saveGameInfo.player_name[HUMAN_NAME_LEN] = '\0';
+	//--- a game with AI kingdoms only (-demo -savetest) has no player nation: describe it by the first kingdom ---//
 
-	saveGameInfo.race_id      = playerNation->race_id;
-	saveGameInfo.nation_color = playerNation->nation_color;
+	Nation* playerNation = nation_array.player_recno ? ~nation_array : NULL;
+
+	for( int i=1 ; !playerNation && i<=nation_array.size() ; i++ )
+	{
+		if( !nation_array.is_deleted(i) )
+			playerNation = nation_array[i];
+	}
+
+	if( playerNation )
+	{
+		strncpy( saveGameInfo.player_name, playerNation->king_name(), HUMAN_NAME_LEN );
+		saveGameInfo.race_id      = playerNation->race_id;
+		saveGameInfo.nation_color = playerNation->nation_color;
+	}
+	else
+	{
+		saveGameInfo.player_name[0] = '\0';
+		saveGameInfo.race_id      = 1;
+		saveGameInfo.nation_color = 0;
+	}
+
+	saveGameInfo.player_name[HUMAN_NAME_LEN] = '\0';
 
 	saveGameInfo.game_date    = info.game_date;
 
