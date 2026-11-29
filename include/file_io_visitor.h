@@ -20,6 +20,7 @@
 #ifndef FILE_IO_VISITOR_H
 #define FILE_IO_VISITOR_H
 
+#include <stdio.h>
 #include <file_reader.h>
 #include <file_writer.h>
 
@@ -156,8 +157,18 @@ namespace FileIOVisitor
 	 return false;
 
       w.write_record_size(rec_size);
+      long startPos = w.tell();
       v.init(&w);
       visit_obj(&v, obj);
+
+      //--- the declared record size must match what has been written ---//
+
+      if (w.tell() - startPos != (long) rec_size)
+      {
+	 fprintf(stderr, "Save game record size mismatch: declared %u, written %ld\n",
+		 (unsigned) rec_size, w.tell() - startPos);
+	 return false;
+      }
 
       return w.good();
    }

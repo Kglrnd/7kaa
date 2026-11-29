@@ -26,7 +26,7 @@
 
 //-------- define talk id. --------//
 
-enum { MAX_TALK_TYPE	= 20 };
+enum { MAX_TALK_TYPE	= 22 };
 
 enum { TALK_PROPOSE_TRADE_TREATY=1,
 		 TALK_PROPOSE_FRIENDLY_TREATY,
@@ -48,6 +48,8 @@ enum { TALK_PROPOSE_TRADE_TREATY=1,
 		 TALK_DEMAND_TECH,
        TALK_REQUEST_SURRENDER, 
 		 TALK_SURRENDER,
+		 TALK_PROPOSE_OFFENSIVE_PACT,	// talk_para1 - target nation, talk_para2 - duration in years
+		 TALK_CALL_TO_ARMS,				// talk_para1 - nation that attacked us; sent automatically to our defensive allies
 	  };
 
 //----------------------------------//

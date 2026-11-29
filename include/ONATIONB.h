@@ -89,6 +89,18 @@ enum { EXPENSE_GENERAL,
 		 EXPENSE_BRIBE,
 	  };
 
+//----- timed treaties -------//
+
+enum { TREATY_YEARS_SHORT=3, TREATY_YEARS_MEDIUM=5, TREATY_YEARS_LONG=10, TREATY_YEARS_DEFAULT=TREATY_YEARS_MEDIUM };
+
+enum { CALL_TO_ARMS_ANSWER_DAYS = 30 };		// a call to arms must be answered within this many days
+
+enum { BREACH_END_TREATY=1,			// ended a running treaty early
+		 BREACH_ATTACK,					// attacked a nation it has a running treaty or pact with
+		 BREACH_REFUSE_CALL,				// refused to help a defensive ally
+		 BREACH_SEPARATE_PEACE,			// made peace with the target of an offensive pact
+	  };
+
 //----- Define struct NationRelation -------//
 
 #pragma pack(1)
@@ -125,6 +137,14 @@ struct NationRelation			// many-to-many relationships between nations
 
 	int	last_give_gift_date;				// the last date which the current nation give tribute, aid or technology to this nation
 	short total_given_gift_amount;		// the total amount of gift the current nation has given to this nation
+
+	//---- timed treaties: friendly status = non-aggression pact, alliance status = defensive alliance ----//
+
+	int	treaty_expiry_date;				// the date the current friendly/alliance treaty ends, 0 = no end date
+	char	offensive_pact_target;			// nation recno that we and this nation attack together, 0 = no offensive pact
+	int	offensive_pact_expiry_date;	// the date the offensive pact ends
+
+	int	treaty_days_left()				{ return treaty_expiry_date ? treaty_expiry_date - info.game_date : 0; }
 
 	char	contact_msg_flag;										// used only in multiplayer
 
@@ -419,9 +439,25 @@ public:
 	void		civilian_killed(int civilianRaceId, int isAttacker, int penaltyType);
 	void 		change_all_people_loyalty(float loyaltyChange, int raceId=0);
 
-	void 		form_friendly_treaty(int nationRecno);
-	void 		form_alliance_treaty(int nationRecno);
-	void 		end_treaty(int endTreatyNationRecno, int newStatus);
+	void 		form_friendly_treaty(int nationRecno, int treatyYears=TREATY_YEARS_DEFAULT);
+	void 		form_alliance_treaty(int nationRecno, int treatyYears=TREATY_YEARS_DEFAULT);
+	void 		end_treaty(int endTreatyNationRecno, int newStatus, int breachType=BREACH_END_TREATY);
+
+	//------- timed treaties and pacts (ONATIONT.cpp) -------//
+
+	short		treaty_breach_count;			// how many times this nation has broken a treaty or pact
+	int		last_treaty_breach_date;
+
+	int		is_treaty_binding(int nationRecno);		// whether a non-aggression pact or defensive alliance with the nation is still running
+	int		has_offensive_pact(int nationRecno, int targetNationRecno=0);
+	int		treaty_distrust();							// how much other kingdoms distrust this one because of broken treaties (0-100)
+	void		form_offensive_pact(int nationRecno, int targetNationRecno, int pactYears);
+	void		end_offensive_pact(int nationRecno);
+	void		breach_treaty(int victimNationRecno, int breachType);
+	void		process_treaties();
+	void		start_war_by_aggressor(int aggressorNationRecno);
+	void		call_allies_to_arms(int aggressorNationRecno);
+	void		join_war_against(int targetNationRecno);
 
 	void		surrender(int toNationRecno);
 	void		defeated();

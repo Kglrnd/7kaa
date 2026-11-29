@@ -190,6 +190,21 @@ void NewsArray::nation_surrender(int nationRecno, int toNationRecno)
 //------- End of function NewsArray::nation_surrender -----//
 
 
+//------ Begin of function NewsArray::treaty_expired -----//
+//
+// <int> nationRecno  - the nation the player had the treaty with
+// <int> treatyStatus - NATION_FRIENDLY or NATION_ALLIANCE
+//
+void NewsArray::treaty_expired(int nationRecno, int treatyStatus)
+{
+	News* newsPtr = add_news( NEWS_TREATY_EXPIRED, NEWS_NORMAL, nationRecno );
+
+	if( newsPtr )
+		newsPtr->short_para1 = treatyStatus;
+}
+//------- End of function NewsArray::treaty_expired -----//
+
+
 //------ Begin of function NewsArray::king_die -----//
 //
 // <int> nationRecno - recno of the nation with its king died.

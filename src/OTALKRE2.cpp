@@ -29,6 +29,44 @@
 // ----------- Define static functions ----------//
 
 static void delete_msg_in_reverse(TalkMsg *talkMsg);
+static void breach_pacts_by_separate_peace(int nationRecno, int peaceWithNationRecno);
+
+//------- Begin of function treaty_years --------//
+//
+// Return the duration of a treaty from a talk parameter.
+//
+int treaty_years(int talkPara)
+{
+	if( talkPara == TREATY_YEARS_SHORT || talkPara == TREATY_YEARS_MEDIUM || talkPara == TREATY_YEARS_LONG )
+		return talkPara;
+
+	return TREATY_YEARS_DEFAULT;
+}
+//-------- End of function treaty_years ---------//
+
+
+//------- Begin of static function breach_pacts_by_separate_peace --------//
+//
+// <nationRecno> has made peace with <peaceWithNationRecno>. If it has an
+// offensive pact against that nation, it breaks the pact.
+//
+static void breach_pacts_by_separate_peace(int nationRecno, int peaceWithNationRecno)
+{
+	Nation* nationPtr = nation_array[nationRecno];
+
+	for( int i=nation_array.size() ; i>0 ; i-- )
+	{
+		if( nation_array.is_deleted(i) || i==nationRecno )
+			continue;
+
+		if( nationPtr->has_offensive_pact(i, peaceWithNationRecno) )
+		{
+			nationPtr->breach_treaty(i, BREACH_SEPARATE_PEACE);
+			nationPtr->end_offensive_pact(i);
+		}
+	}
+}
+//-------- End of static function breach_pacts_by_separate_peace ---------//
 
 //------- Begin of function TalkRes::process_accepted_reply --------//
 //
@@ -57,11 +95,11 @@ void TalkRes::process_accepted_reply(TalkMsg *talkMsg)
 			break;
 
 		case TALK_PROPOSE_FRIENDLY_TREATY:
-			toNation->form_friendly_treaty(talkMsg->from_nation_recno);
+			toNation->form_friendly_treaty(talkMsg->from_nation_recno, treaty_years(talkMsg->talk_para1));
 			break;
 
 		case TALK_PROPOSE_ALLIANCE_TREATY:
-			toNation->form_alliance_treaty(talkMsg->from_nation_recno);
+			toNation->form_alliance_treaty(talkMsg->from_nation_recno, treaty_years(talkMsg->talk_para1));
 			break;
 
 		case TALK_END_TRADE_TREATY:
@@ -127,6 +165,11 @@ void TalkRes::process_accepted_reply(TalkMsg *talkMsg)
 		case TALK_REQUEST_CEASE_WAR:
 			unit_array.stop_war_between(talkMsg->to_nation_recno, talkMsg->from_nation_recno);
 			toNation->set_relation_status(talkMsg->from_nation_recno, NATION_TENSE);
+
+			//--- making peace with the target of an offensive pact breaks the pact ---//
+
+			breach_pacts_by_separate_peace(talkMsg->to_nation_recno, talkMsg->from_nation_recno);
+			breach_pacts_by_separate_peace(talkMsg->from_nation_recno, talkMsg->to_nation_recno);
 
 			fromRelation->last_talk_reject_date_array[TALK_DECLARE_WAR-1] = info.game_date;
 			toRelation->last_talk_reject_date_array[TALK_DECLARE_WAR-1]   = info.game_date;
@@ -199,7 +242,29 @@ void TalkRes::process_accepted_reply(TalkMsg *talkMsg)
 
 			if( toNation->reputation > 0 )
 				fromNation->change_reputation( -toNation->reputation * 20 / 100 );
+
+			//--- the nation that receives the declaration calls its allies (this may send messages) ---//
+
+			toNation->start_war_by_aggressor(talkMsg->from_nation_recno);
 			break;
+
+		case TALK_PROPOSE_OFFENSIVE_PACT:
+		{
+			int fromNationRecno = talkMsg->from_nation_recno;
+			int targetNationRecno = talkMsg->talk_para1;
+			int pactYears = treaty_years(talkMsg->talk_para2);
+
+			toNation->form_offensive_pact(fromNationRecno, targetNationRecno, pactYears);		// this sends messages, talkMsg may be invalid afterwards
+			break;
+		}
+
+		case TALK_CALL_TO_ARMS:
+		{
+			int aggressorNationRecno = talkMsg->talk_para1;
+
+			toNation->join_war_against(aggressorNationRecno);		// this sends messages, talkMsg may be invalid afterwards
+			break;
+		}
 
 		case TALK_GIVE_TRIBUTE:
 		case TALK_GIVE_AID:

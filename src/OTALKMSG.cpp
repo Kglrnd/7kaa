@@ -56,6 +56,8 @@ static char talk_msg_reply_needed_array[] =
 	1,
 	1,
 	0,
+	1,		// TALK_PROPOSE_OFFENSIVE_PACT
+	1,		// TALK_CALL_TO_ARMS
 };
 
 //------- Begin of function TalkMsg::TalkMsg --------//
@@ -148,6 +150,24 @@ int TalkMsg::is_valid_to_reply()
 
 			break;
 
+		case TALK_PROPOSE_OFFENSIVE_PACT:
+			if( !talk_res.is_offensive_pact_target(from_nation_recno, to_nation_recno, talk_para1) )
+				return 0;
+			break;
+
+		case TALK_CALL_TO_ARMS:
+			if( nation_array.is_deleted(talk_para1) )
+				return 0;
+
+			//-- the caller must still be at war with the aggressor, and we must not be fighting it already --//
+
+			if( fromNation->get_relation_status(talk_para1) != NATION_HOSTILE ||
+				 toNation->get_relation_status(talk_para1) == NATION_HOSTILE )
+			{
+				return 0;
+			}
+			break;
+
 		case TALK_REQUEST_BUY_FOOD:
 			return fromNation->cash >= talk_para1 * talk_para2 / 10;
 
@@ -206,6 +226,8 @@ int TalkMsg::is_valid_to_disp(int invalid_player_recno)
 	{
 		case TALK_REQUEST_TRADE_EMBARGO:
 		case TALK_REQUEST_DECLARE_WAR:
+		case TALK_PROPOSE_OFFENSIVE_PACT:
+		case TALK_CALL_TO_ARMS:
 			if( nation_array.is_deleted(talk_para1) || (invalid_player_recno && talk_para1 == invalid_player_recno) )
 				return 0;
 			break;

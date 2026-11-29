@@ -910,6 +910,15 @@ int Nation::think_secret_attack()
 		}
 		else
 		{
+			//--- a running treaty with the target makes an attack a breach ---//
+
+			if( is_treaty_binding(i) )
+				curRating -= 30 + pref_honesty/2;
+
+			//--- the target's defensive allies will join the war ---//
+
+			curRating -= defensive_allies_military(i) / 2;
+
 			//--- aggressiveness: how willing we are to attack anyone ---//
 
 			static const int aggressivenessBonus[] = { 0, -50, 0, 50, 100 };		// none, low, moderate, high, very high

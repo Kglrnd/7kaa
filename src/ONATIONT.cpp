@@ -1,0 +1,339 @@
+/*
+ * Seven Kingdoms: Ancient Adversaries
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 2 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+//Filename    : ONATIONT.cpp
+//Description : Timed treaties and pacts between nations
+//
+// - A friendly treaty is a non-aggression pact that runs for a number of
+//   years (treaty_expiry_date).
+// - An alliance treaty is a defensive alliance that runs for a number of
+//   years: when an ally is attacked, it calls us to arms against the
+//   aggressor. Refusing is a breach of the treaty.
+// - An offensive pact (offensive_pact_target) binds two nations to fight a
+//   common target together for a number of years. Making a separate peace
+//   with the target is a breach of the pact.
+//
+// Treaties may be broken at any time, but a breach costs reputation and
+// makes all kingdoms distrust the breaker for years (treaty_distrust()).
+
+#include <ONATION.h>
+#include <ONEWS.h>
+#include <OTALKRES.h>
+#include <OINFO.h>
+#include <OUNIT.h>
+#include <AiLog.h>
+
+//------- Begin of function NationBase::is_treaty_binding -------//
+//
+// Whether we have a running non-aggression pact or defensive alliance
+// with the given nation.
+//
+int NationBase::is_treaty_binding(int nationRecno)
+{
+	NationRelation* nationRelation = get_relation(nationRecno);
+
+	return nationRelation->status >= NATION_FRIENDLY &&
+			 nationRelation->treaty_expiry_date > info.game_date;
+}
+//------- End of function NationBase::is_treaty_binding -------//
+
+
+//------- Begin of function NationBase::has_offensive_pact -------//
+//
+// Whether we have a running offensive pact with the given nation.
+//
+// [int] targetNationRecno - if given, only an offensive pact against
+//                           this nation counts.
+//
+int NationBase::has_offensive_pact(int nationRecno, int targetNationRecno)
+{
+	NationRelation* nationRelation = get_relation(nationRecno);
+
+	if( !nationRelation->offensive_pact_target ||
+		 nationRelation->offensive_pact_expiry_date <= info.game_date )
+	{
+		return 0;
+	}
+
+	return !targetNationRecno || nationRelation->offensive_pact_target == targetNationRecno;
+}
+//------- End of function NationBase::has_offensive_pact -------//
+
+
+//------- Begin of function NationBase::treaty_distrust -------//
+//
+// How much other kingdoms distrust this one because of broken treaties.
+// Every breach adds 25, the distrust fades out over ten years after the
+// last breach.
+//
+// return: <int> 0 to 100
+//
+int NationBase::treaty_distrust()
+{
+	if( !treaty_breach_count )
+		return 0;
+
+	int fadeDays = 3650 - (info.game_date - last_treaty_breach_date);
+
+	if( fadeDays <= 0 )
+		return 0;
+
+	int distrust = treaty_breach_count * 25 * fadeDays / 3650;
+
+	return MIN(distrust, 100);
+}
+//------- End of function NationBase::treaty_distrust -------//
+
+
+//------- Begin of function NationBase::form_offensive_pact -------//
+//
+// Form an offensive pact with the given nation against the target
+// nation. Both nations go to war with the target.
+//
+void NationBase::form_offensive_pact(int nationRecno, int targetNationRecno, int pactYears)
+{
+	err_when( nationRecno == nation_recno || targetNationRecno == nation_recno || targetNationRecno == nationRecno );
+
+	if( nation_array.is_deleted(nationRecno) || nation_array.is_deleted(targetNationRecno) )
+		return;
+
+	Nation* withNation = nation_array[nationRecno];
+	int     expiryDate = info.game_date + pactYears * 365;
+
+	NationRelation* ourRelation   = get_relation(nationRecno);
+	NationRelation* theirRelation = withNation->get_relation(nation_recno);
+
+	ourRelation->offensive_pact_target = targetNationRecno;
+	ourRelation->offensive_pact_expiry_date = expiryDate;
+
+	theirRelation->offensive_pact_target = targetNationRecno;
+	theirRelation->offensive_pact_expiry_date = expiryDate;
+
+	AI_LOG(nation_recno, "PACT", "with=N%d target=N%d years=%d", nationRecno, targetNationRecno, pactYears);
+
+	//------ both nations go to war with the target ------//
+
+	join_war_against(targetNationRecno);
+
+	if( !nation_array.is_deleted(nationRecno) )
+		withNation->join_war_against(targetNationRecno);
+}
+//------- End of function NationBase::form_offensive_pact -------//
+
+
+//------- Begin of function NationBase::end_offensive_pact -------//
+//
+void NationBase::end_offensive_pact(int nationRecno)
+{
+	NationRelation* ourRelation = get_relation(nationRecno);
+
+	if( !ourRelation->offensive_pact_target )
+		return;
+
+	AI_LOG(nation_recno, "PACT_END", "with=N%d target=N%d", nationRecno, ourRelation->offensive_pact_target);
+
+	ourRelation->offensive_pact_target = 0;
+	ourRelation->offensive_pact_expiry_date = 0;
+
+	if( !nation_array.is_deleted(nationRecno) )
+	{
+		NationRelation* theirRelation = nation_array[nationRecno]->get_relation(nation_recno);
+
+		theirRelation->offensive_pact_target = 0;
+		theirRelation->offensive_pact_expiry_date = 0;
+	}
+}
+//------- End of function NationBase::end_offensive_pact -------//
+
+
+//------- Begin of function NationBase::breach_treaty -------//
+//
+// This nation breaks a treaty or pact with the victim nation.
+//
+// <int> victimNationRecno - the nation the treaty was with
+// <int> breachType        - BREACH_???
+//
+void NationBase::breach_treaty(int victimNationRecno, int breachType)
+{
+	treaty_breach_count++;
+	last_treaty_breach_date = info.game_date;
+
+	//------- lose reputation, at least 10 points -------//
+
+	float repLoss = 10;
+
+	if( reputation > 0 )
+		repLoss += reputation * 30 / 100;
+
+	change_reputation( -repLoss );
+
+	//----- all kingdoms think worse of us, the victim most of all -----//
+
+	for( int i=nation_array.size() ; i>0 ; i-- )
+	{
+		if( nation_array.is_deleted(i) || i==nation_recno )
+			continue;
+
+		nation_array[i]->change_ai_relation_level( nation_recno, i==victimNationRecno ? -40 : -10 );
+	}
+
+	AI_LOG(nation_recno, "BREACH", "victim=N%d type=%d count=%d", victimNationRecno, breachType, treaty_breach_count);
+}
+//------- End of function NationBase::breach_treaty -------//
+
+
+//------- Begin of function NationBase::process_treaties -------//
+//
+// Called every day: end expired treaties and pacts.
+//
+void NationBase::process_treaties()
+{
+	for( int i=nation_array.size() ; i>0 ; i-- )
+	{
+		if( nation_array.is_deleted(i) || i==nation_recno )
+			continue;
+
+		NationRelation* nationRelation = get_relation(i);
+
+		//------ the treaty has run out ------//
+
+		if( i > nation_recno &&		// each pair is handled once
+			 nationRelation->status >= NATION_FRIENDLY &&
+			 nationRelation->treaty_expiry_date &&
+			 nationRelation->treaty_expiry_date <= info.game_date )
+		{
+			AI_LOG(nation_recno, "TREATY_EXPIRED", "with=N%d type=%s", i,
+				nationRelation->status==NATION_ALLIANCE ? "defensive_alliance" : "non_aggression");
+
+			if( nation_recno == nation_array.player_recno || i == nation_array.player_recno )
+				news_array.treaty_expired( nation_recno == nation_array.player_recno ? i : nation_recno,
+					nationRelation->status );
+
+			end_treaty(i, NATION_NEUTRAL, 0);		// 0 - not a breach
+		}
+
+		//------ the offensive pact has run out or its target is gone ------//
+
+		if( nationRelation->offensive_pact_target &&
+			 ( nationRelation->offensive_pact_expiry_date <= info.game_date ||
+				nation_array.is_deleted(nationRelation->offensive_pact_target) ) )
+		{
+			end_offensive_pact(i);
+		}
+	}
+}
+//------- End of function NationBase::process_treaties -------//
+
+
+//------- Begin of function NationBase::start_war_by_aggressor -------//
+//
+// Called on the nation that is attacked when the aggressor starts a war
+// with it (by declaring war or attacking without declaration).
+//
+void NationBase::start_war_by_aggressor(int aggressorNationRecno)
+{
+	if( nation_array.is_deleted(aggressorNationRecno) )
+		return;
+
+	//--- an aggressor that has a running pact with us breaks it ---//
+
+	if( has_offensive_pact(aggressorNationRecno) )
+	{
+		nation_array[aggressorNationRecno]->breach_treaty(nation_recno, BREACH_ATTACK);
+		end_offensive_pact(aggressorNationRecno);
+	}
+
+	call_allies_to_arms(aggressorNationRecno);
+}
+//------- End of function NationBase::start_war_by_aggressor -------//
+
+
+//------- Begin of function NationBase::call_allies_to_arms -------//
+//
+// Ask all our defensive allies to join the war against the aggressor.
+//
+void NationBase::call_allies_to_arms(int aggressorNationRecno)
+{
+	for( int i=nation_array.size() ; i>0 ; i-- )
+	{
+		if( nation_array.is_deleted(i) || i==nation_recno || i==aggressorNationRecno )
+			continue;
+
+		if( get_relation_status(i) != NATION_ALLIANCE || !is_treaty_binding(i) )
+			continue;
+
+		if( nation_array[i]->get_relation_status(aggressorNationRecno) == NATION_HOSTILE )		// already fighting the aggressor
+			continue;
+
+		TalkMsg talkMsg;
+
+		memset(&talkMsg, 0, sizeof(TalkMsg));
+
+		talkMsg.from_nation_recno = (char) nation_recno;
+		talkMsg.to_nation_recno   = (char) i;
+		talkMsg.talk_id           = TALK_CALL_TO_ARMS;
+		talkMsg.talk_para1        = aggressorNationRecno;
+
+		talk_res.send_talk_msg( &talkMsg, COMMAND_AUTO );
+	}
+}
+//------- End of function NationBase::call_allies_to_arms -------//
+
+
+//------- Begin of function NationBase::join_war_against -------//
+//
+// Go to war with the target nation, ending any treaty with it first.
+//
+void NationBase::join_war_against(int targetNationRecno)
+{
+	if( nation_array.is_deleted(targetNationRecno) || targetNationRecno == nation_recno )
+		return;
+
+	int relationStatus = get_relation_status(targetNationRecno);
+
+	if( relationStatus == NATION_HOSTILE )
+		return;
+
+	//--- end our treaty with the target first (a breach if it is still running) ---//
+
+	if( relationStatus == NATION_ALLIANCE || relationStatus == NATION_FRIENDLY )
+	{
+		TalkMsg endTreatyMsg;
+
+		memset(&endTreatyMsg, 0, sizeof(TalkMsg));
+
+		endTreatyMsg.from_nation_recno = (char) nation_recno;
+		endTreatyMsg.to_nation_recno   = (char) targetNationRecno;
+		endTreatyMsg.talk_id           = relationStatus == NATION_ALLIANCE ? TALK_END_ALLIANCE_TREATY : TALK_END_FRIENDLY_TREATY;
+
+		talk_res.send_talk_msg( &endTreatyMsg, COMMAND_AUTO );
+	}
+
+	//--------- declare war ---------//
+
+	TalkMsg declareWarMsg;
+
+	memset(&declareWarMsg, 0, sizeof(TalkMsg));
+
+	declareWarMsg.from_nation_recno = (char) nation_recno;
+	declareWarMsg.to_nation_recno   = (char) targetNationRecno;
+	declareWarMsg.talk_id           = TALK_DECLARE_WAR;
+
+	talk_res.send_talk_msg( &declareWarMsg, COMMAND_AUTO );
+}
+//------- End of function NationBase::join_war_against -------//

@@ -31,7 +31,10 @@ Leave out -noif and -speed 99 to watch the game.
 Every line of the log is tab separated: date, nation ("N<recno>"), event
 and key=value pairs. Events: NATION (personality at start), STATS (yearly
 figures), RELATION, TALK, REPLY, PLAN_ATTACK, ATTACK, CAPTURE, SURRENDER,
-DEFEATED, UNITE_AGAINST, GAME_END and FINAL.
+DEFEATED, UNITE_AGAINST, TREATY (non-aggression pact or defensive alliance
+formed), TREATY_EXPIRED, PACT and PACT_END (offensive alliance), BREACH
+(type 1 ended early, 2 attack, 3 refused call to arms, 4 separate peace),
+GAME_END and FINAL.
 
 ai-batch.sh runs many games in parallel and prints a summary made with
 ai-report.awk:

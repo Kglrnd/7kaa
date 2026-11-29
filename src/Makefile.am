@@ -27,6 +27,7 @@ bin_PROGRAMS = 7kaa
 	OAI_MARI.cpp \
 	OAI_MILI.cpp \
 	OAI_MONS.cpp \
+	OAI_PACT.cpp \
 	OAI_QUER.cpp \
 	OAI_SEEK.cpp \
 	OAI_SPY.cpp \
@@ -132,6 +133,7 @@ bin_PROGRAMS = 7kaa
 	OMUSIC.cpp \
 	ONATIONA.cpp \
 	ONATIONB.cpp \
+	ONATIONT.cpp \
 	ONEWS.cpp \
 	ONEWS2.cpp \
 	ONEWSENG.cpp \

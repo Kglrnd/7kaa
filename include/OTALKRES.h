@@ -54,6 +54,8 @@ enum { REPLY_NOT_NEEDED,		// do not need a reply for this messge, it's an inform
 
 //------- Define struct TalkMsg -------//
 
+int treaty_years(int talkPara);		// duration of a treaty from a talk parameter
+
 #pragma pack(1)
 struct TalkMsg
 {
@@ -110,6 +112,8 @@ public:
 	void		demand_tech();
 	void		request_surrender();
 	void		surrender();
+	void		propose_offensive_pact();
+	void		call_to_arms();
 
 	// ###### begin Gilbert 10/10 #########//
 	uint8_t		crc8();
@@ -187,6 +191,8 @@ public:
 	int 			is_talk_msg_exist(TalkMsg* thisTalkMsg, int checkPara);
 
 	void			next_day();
+	void			process_rejected_reply(TalkMsg* talkMsgPtr);
+	int			is_offensive_pact_target(int fromNationRecno, int toNationRecno, int targetNationRecno);
 
 	int 			write_file(File* filePtr);
 	int			read_file(File* filePtr);
@@ -196,6 +202,8 @@ private:
 
 	void			add_main_choices();
 	int			add_trade_embargo_choices();
+	int			add_treaty_years_choices();
+	int			add_offensive_pact_choices();
 	int  			add_declare_war_choices();
 	int  			add_buy_food_choices();
 	int 			add_tribute_choices();

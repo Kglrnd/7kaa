@@ -118,6 +118,8 @@ const char *AiLog::talk_name(int talkId)
 		"demand_tech",
 		"request_surrender",
 		"surrender",
+		"propose_offensive_pact",
+		"call_to_arms",
 	};
 	if( talkId < 0 || talkId >= (int)(sizeof(names)/sizeof(names[0])) )
 		return "unknown";

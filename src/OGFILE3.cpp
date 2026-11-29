@@ -1453,8 +1453,12 @@ int NationArray::read_file(File* filePtr)
 }
 //--------- End of function NationArray::read_file ---------------//
 
+enum { VERSION_1_MAX_TALK_TYPE = 20 };
+
+// <int> talkTypeCount  - no. of entries of last_talk_reject_date_array in the file
+// <int> timedTreaties  - whether the file has the timed treaty fields
 template <typename Visitor>
-static void visit_nation_relation(Visitor *v, NationRelation *nr)
+static void visit_nation_relation(Visitor *v, NationRelation *nr, int talkTypeCount=MAX_TALK_TYPE, int timedTreaties=1)
 {
 	visit<int8_t>(v, &nr->has_contact);
 	visit<int8_t>(v, &nr->should_attack);
@@ -1476,7 +1480,7 @@ static void visit_nation_relation(Visitor *v, NationRelation *nr)
 	visit_array<float>(v, nr->last_year_import, IMPORT_TYPE_COUNT);
 	visit_array<float>(v, nr->lifetime_import, IMPORT_TYPE_COUNT);
 
-	visit_array<int32_t>(v, nr->last_talk_reject_date_array, MAX_TALK_TYPE);
+	visit_array<int32_t>(v, nr->last_talk_reject_date_array, talkTypeCount);
 
 	visit<int32_t>(v, &nr->last_military_aid_date);
 
@@ -1484,6 +1488,13 @@ static void visit_nation_relation(Visitor *v, NationRelation *nr)
 	visit<int16_t>(v, &nr->total_given_gift_amount);
 
 	visit<int8_t>(v, &nr->contact_msg_flag);
+
+	if( timedTreaties )
+	{
+		visit<int32_t>(v, &nr->treaty_expiry_date);
+		visit<int8_t>(v, &nr->offensive_pact_target);
+		visit<int32_t>(v, &nr->offensive_pact_expiry_date);
+	}
 }
 
 template <typename Visitor>
@@ -1566,7 +1577,7 @@ static void visit_version_1_nation(Visitor *v, Version_1_Nation *v1n)
 	visit<float>(v, &v1n->last_year_reputation_change);
 
 	for (int n = 0; n < MAX_NATION; n++)
-		visit_nation_relation(v, &v1n->relation_array[n]);
+		visit_nation_relation(v, &v1n->relation_array[n], VERSION_1_MAX_TALK_TYPE, 0);
 
 	visit_array<int8_t>(v, v1n->relation_status_array, MAX_NATION);
 	visit_array<int8_t>(v, v1n->relation_passable_array, MAX_NATION);
@@ -1776,6 +1787,8 @@ static void visit_nation(Visitor *v, Nation *nat)
 	visit_array<int8_t>(v, nat->relation_passable_array, MAX_NATION);
 	visit_array<int8_t>(v, nat->relation_should_attack_array, MAX_NATION);
 	visit<int8_t>(v, &nat->is_allied_with_player);
+	visit<int16_t>(v, &nat->treaty_breach_count);
+	visit<int32_t>(v, &nat->last_treaty_breach_date);
 	visit<int32_t>(v, &nat->total_population);
 	visit<int32_t>(v, &nat->total_jobless_population);
 	visit<int32_t>(v, &nat->total_unit_count);
@@ -1900,7 +1913,7 @@ static void visit_nation(Visitor *v, Nation *nat)
 	visit<int16_t>(v, &nat->lead_attack_camp_recno);
 }
 
-enum { NATION_RECORD_SIZE = 2202 };
+enum { NATION_RECORD_SIZE = 2327 };		// 2.15.6: 2202, + timed treaties
 
 //--------- Begin of function Nation::write_file ---------//
 //

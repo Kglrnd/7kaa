@@ -146,6 +146,12 @@ int Nation::consider_talk_msg(TalkMsg* talkMsg)
 		case TALK_REQUEST_SURRENDER:
 			return consider_accept_surrender_request(talkMsg);
 
+		case TALK_PROPOSE_OFFENSIVE_PACT:
+			return consider_offensive_pact(talkMsg);
+
+		case TALK_CALL_TO_ARMS:
+			return consider_call_to_arms(talkMsg);
+
 		default:
 			err_here();
 			return 0;
@@ -301,8 +307,11 @@ int Nation::consider_friendly_treaty(int withNationRecno)
 {
 	NationRelation* nationRelation = get_relation(withNationRecno);
 
-	if( nationRelation->status >= NATION_FRIENDLY )		// already has a friendly relationship
+	if( nationRelation->status >= NATION_FRIENDLY &&		// already has a friendly relationship
+		 !( nationRelation->status == NATION_FRIENDLY && nationRelation->treaty_days_left() < 365 ) )		// unless renewing the pact
+	{
 		return -1;			// -1 means don't reply
+	}
 
 	if( nationRelation->ai_relation_level < 20 )
 		return -1;
@@ -329,8 +338,11 @@ int Nation::consider_alliance_treaty(int withNationRecno)
 {
 	NationRelation* nationRelation = get_relation(withNationRecno);
 
-	if( nationRelation->status >= NATION_ALLIANCE )		// already has a friendly relationship
+	if( nationRelation->status >= NATION_ALLIANCE &&		// already has a friendly relationship
+		 nationRelation->treaty_days_left() >= 365 )			// unless renewing the alliance
+	{
 		return -1;			// -1 means don't reply
+	}
 
 	if( nationRelation->ai_relation_level < 40 )
 		return -1;
@@ -343,6 +355,26 @@ int Nation::consider_alliance_treaty(int withNationRecno)
 	//------ total import and export amounts --------//
 
 	int curRating = consider_alliance_rating(withNationRecno);
+
+	//--- a defensive alliance may drag us into the ally's wars ---//
+
+	Nation* withNation = nation_array[withNationRecno];
+
+	curRating -= withNation->total_enemy_military() / 3;
+
+	//--- a common strong rival makes an alliance attractive (balance of power) ---//
+
+	int leaderRecno = nation_array.max_overall_nation_recno;
+
+	if( leaderRecno && leaderRecno != nation_recno && leaderRecno != withNationRecno &&
+		 !nation_array.is_deleted(leaderRecno) )
+	{
+		int leadRating = nation_array[leaderRecno]->overall_rank_rating() -
+							  MAX(overall_rank_rating(), withNation->overall_rank_rating());
+
+		if( leadRating > 0 )
+			curRating += leadRating / 2;
+	}
 
 	int acceptRating = 80 - pref_allying_tendency/4 - pref_peacefulness/8;  // range of acceptRating: 43 to 80
 
@@ -384,6 +416,17 @@ int Nation::consider_cease_war(int withNationRecno)
 	//------ if we're run short of money for war -----//
 
 	Nation* withNation = nation_array[withNationRecno];
+
+	//--- keep fighting a nation we have promised a partner to fight (offensive pact), unless we are broke ---//
+
+	if( pref_honesty >= 20 && cash >= 100 )
+	{
+		for( int i=nation_array.size() ; i>0 ; i-- )
+		{
+			if( !nation_array.is_deleted(i) && i != nation_recno && has_offensive_pact(i, withNationRecno) )
+				return -1;
+		}
+	}
 
 	if( !ai_should_spend_war(withNation->military_rank_rating(), 1) )		// if we shouldn't spend any more on war, then return 1
 		return 1;
@@ -552,6 +595,10 @@ int Nation::consider_alliance_rating(int nationRecno)
 	//--- if the nation has a bad record of starting wars with us before, decrease the rating ---//
 
 	allianceRating -= nationRelation->started_war_on_us_count * 20;
+
+	//--- kingdoms that broke treaties are not trusted ---//
+
+	allianceRating -= nationPtr->treaty_distrust();
 
 	//------ add the trade rating -------//
 

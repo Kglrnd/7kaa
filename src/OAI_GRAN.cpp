@@ -782,6 +782,13 @@ int Nation::ai_should_attack_friendly(int friendlyNationRecno, int attackTemptat
 
 	resistanceRating += trade_rating(friendlyNationRecno);
 
+	//--- breaking a running treaty costs reputation and trust, and its allies will join the war ---//
+
+	if( is_treaty_binding(friendlyNationRecno) )
+		resistanceRating += 20 + pref_honesty/2;
+
+	resistanceRating += defensive_allies_military(friendlyNationRecno) / 2;
+
 	return attackTemptation > resistanceRating;
 }
 //------ End of function Nation::ai_should_attack_friendly ------//

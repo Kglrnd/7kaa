@@ -94,7 +94,7 @@ char* TalkMsg::msg_str(int viewingNationRecno, int dispReply, int dispSecondLine
 			break;
 
 		case TALK_END_ALLIANCE_TREATY:
-			end_treaty(TALK_END_FRIENDLY_TREATY);
+			end_treaty(TALK_END_ALLIANCE_TREATY);
 			break;
 
 		case TALK_REQUEST_MILITARY_AID:
@@ -153,6 +153,14 @@ char* TalkMsg::msg_str(int viewingNationRecno, int dispReply, int dispSecondLine
 			surrender();
 			break;
 
+		case TALK_PROPOSE_OFFENSIVE_PACT:
+			propose_offensive_pact();
+			break;
+
+		case TALK_CALL_TO_ARMS:
+			call_to_arms();
+			break;
+
 		default:
 			err_here();
 	}
@@ -164,7 +172,7 @@ char* TalkMsg::msg_str(int viewingNationRecno, int dispReply, int dispSecondLine
 
 //----- Begin of function TalkMsg::propose_treaty ------//
 //
-// talk_para1 - duration of the treaty (no. of years).
+// talk_para1 - duration of the treaty (no. of years), not used for trade treaties.
 //
 void TalkMsg::propose_treaty(short treatyType)
 {
@@ -172,56 +180,43 @@ void TalkMsg::propose_treaty(short treatyType)
 	//
 	// Send:
 	//
-	// <King>'s Kingdom proposes a/an friendly/alliance treaty to you.
-	// You propose a/an friendly/alliance treaty to <King>'s Kingdom.
+	// <King>'s Kingdom proposes a trade treaty / a <n>-year non-aggression pact / defensive alliance to you.
+	// You propose a trade treaty / a <n>-year non-aggression pact / defensive alliance to <King>'s Kingdom.
 	//
 	// Reply:
 	//
-	// <King>'s Kingdom accepts/rejects your proposed
-	// friendly/alliance treaty.
-	//
-	// You accept/reject the friendly/alliance treaty
-	// proposed by <King>'s Kingdom.
+	// <King>'s Kingdom accepts/rejects your proposed trade treaty / non-aggression pact / defensive alliance.
+	// You accept/reject the trade treaty / non-aggression pact / defensive alliance proposed by <King>'s Kingdom.
 	//
 	//---------------------------------------------//
+
+	int years = treaty_years(talk_para1);
 
 	if( reply_type == REPLY_WAITING || !should_disp_reply )
 	{
 		if( viewing_nation_recno == from_nation_recno )
 		{
 			if( treatyType == TALK_PROPOSE_TRADE_TREATY )
-			{
 				// TRANSLATORS: You propose a trade treaty to <King>'s Kingdom<Color>.
 				snprintf(str, MAX_STR_LEN+1, _("You propose a trade treaty to %s's Kingdom%s."), TO_NATION, TO_COLOR);
-			}
 			else if( treatyType == TALK_PROPOSE_FRIENDLY_TREATY )
-			{
-				// TRANSLATORS: You propose a friendly treaty to <King>'s Kingdom<Color>.
-				snprintf(str, MAX_STR_LEN+1, _("You propose a friendly treaty to %s's Kingdom%s."), TO_NATION, TO_COLOR);
-			}
-			else if( treatyType == TALK_PROPOSE_ALLIANCE_TREATY )
-			{
-				// TRANSLATORS: You propose an alliance treaty to <King>'s Kingdom<Color>.
-				snprintf(str, MAX_STR_LEN+1, _("You propose an alliance treaty to %s's Kingdom%s."), TO_NATION, TO_COLOR);
-			}
+				// TRANSLATORS: You propose a <n>-year non-aggression pact to <King>'s Kingdom<Color>.
+				snprintf(str, MAX_STR_LEN+1, _("You propose a %d-year non-aggression pact to %s's Kingdom%s."), years, TO_NATION, TO_COLOR);
+			else
+				// TRANSLATORS: You propose a <n>-year defensive alliance to <King>'s Kingdom<Color>.
+				snprintf(str, MAX_STR_LEN+1, _("You propose a %d-year defensive alliance to %s's Kingdom%s."), years, TO_NATION, TO_COLOR);
 		}
 		else
 		{
 			if( treatyType == TALK_PROPOSE_TRADE_TREATY )
-			{
 				// TRANSLATORS: <King>'s Kingdom<Color> proposes a trade treaty to you.
 				snprintf(str, MAX_STR_LEN+1, _("%s's Kingdom%s proposes a trade treaty to you."), FROM_NATION, FROM_COLOR);
-			}
 			else if( treatyType == TALK_PROPOSE_FRIENDLY_TREATY )
-			{
-				// TRANSLATORS: <King>'s Kingdom<Color> proposes a friendly treaty to you.
-				snprintf(str, MAX_STR_LEN+1, _("%s's Kingdom%s proposes a friendly treaty to you."), FROM_NATION, FROM_COLOR);
-			}
-			else if( treatyType == TALK_PROPOSE_ALLIANCE_TREATY )
-			{
-				// TRANSLATORS: <King>'s Kingdom<Color> proposes an alliance treaty to you.
-				snprintf(str, MAX_STR_LEN+1, _("%s's Kingdom%s proposes an alliance treaty to you."), FROM_NATION, FROM_COLOR);
-			}
+				// TRANSLATORS: <King>'s Kingdom<Color> proposes a <n>-year non-aggression pact to you.
+				snprintf(str, MAX_STR_LEN+1, _("%s's Kingdom%s proposes a %d-year non-aggression pact to you."), FROM_NATION, FROM_COLOR, years);
+			else
+				// TRANSLATORS: <King>'s Kingdom<Color> proposes a <n>-year defensive alliance to you.
+				snprintf(str, MAX_STR_LEN+1, _("%s's Kingdom%s proposes a %d-year defensive alliance to you."), FROM_NATION, FROM_COLOR, years);
 		}
 	}
 	else
@@ -231,38 +226,26 @@ void TalkMsg::propose_treaty(short treatyType)
 			if( reply_type == REPLY_ACCEPT )
 			{
 				if( treatyType == TALK_PROPOSE_TRADE_TREATY )
-				{
 					// TRANSLATORS: <King>'s Kingdom<Color> accepts your proposed trade treaty.
 					snprintf(str, MAX_STR_LEN+1, _("%s's Kingdom%s accepts your proposed trade treaty."), TO_NATION, TO_COLOR);
-				}
 				else if( treatyType == TALK_PROPOSE_FRIENDLY_TREATY )
-				{
-					// TRANSLATORS: <King>'s Kingdom<Color> accepts your proposed friendly treaty.
-					snprintf(str, MAX_STR_LEN+1, _("%s's Kingdom%s accepts your proposed friendly treaty."), TO_NATION, TO_COLOR);
-				}
-				else if( treatyType == TALK_PROPOSE_ALLIANCE_TREATY )
-				{
-					// TRANSLATORS: <King>'s Kingdom<Color> accepts your proposed alliance treaty.
-					snprintf(str, MAX_STR_LEN+1, _("%s's Kingdom%s accepts your proposed alliance treaty."), TO_NATION, TO_COLOR);
-				}
+					// TRANSLATORS: <King>'s Kingdom<Color> accepts your proposed non-aggression pact.
+					snprintf(str, MAX_STR_LEN+1, _("%s's Kingdom%s accepts your proposed non-aggression pact."), TO_NATION, TO_COLOR);
+				else
+					// TRANSLATORS: <King>'s Kingdom<Color> accepts your proposed defensive alliance.
+					snprintf(str, MAX_STR_LEN+1, _("%s's Kingdom%s accepts your proposed defensive alliance."), TO_NATION, TO_COLOR);
 			}
 			else
 			{
 				if( treatyType == TALK_PROPOSE_TRADE_TREATY )
-				{
 					// TRANSLATORS: <King>'s Kingdom<Color> rejects your proposed trade treaty.
 					snprintf(str, MAX_STR_LEN+1, _("%s's Kingdom%s rejects your proposed trade treaty."), TO_NATION, TO_COLOR);
-				}
 				else if( treatyType == TALK_PROPOSE_FRIENDLY_TREATY )
-				{
-					// TRANSLATORS: <King>'s Kingdom<Color> rejects your proposed friendly treaty.
-					snprintf(str, MAX_STR_LEN+1, _("%s's Kingdom%s rejects your proposed friendly treaty."), TO_NATION, TO_COLOR);
-				}
-				else if( treatyType == TALK_PROPOSE_ALLIANCE_TREATY )
-				{
-					// TRANSLATORS: <King>'s Kingdom<Color> rejects your proposed alliance treaty.
-					snprintf(str, MAX_STR_LEN+1, _("%s's Kingdom%s rejects your proposed alliance treaty."), TO_NATION, TO_COLOR);
-				}
+					// TRANSLATORS: <King>'s Kingdom<Color> rejects your proposed non-aggression pact.
+					snprintf(str, MAX_STR_LEN+1, _("%s's Kingdom%s rejects your proposed non-aggression pact."), TO_NATION, TO_COLOR);
+				else
+					// TRANSLATORS: <King>'s Kingdom<Color> rejects your proposed defensive alliance.
+					snprintf(str, MAX_STR_LEN+1, _("%s's Kingdom%s rejects your proposed defensive alliance."), TO_NATION, TO_COLOR);
 			}
 		}
 		else
@@ -270,43 +253,114 @@ void TalkMsg::propose_treaty(short treatyType)
 			if( reply_type == REPLY_ACCEPT )
 			{
 				if( treatyType == TALK_PROPOSE_TRADE_TREATY )
-				{
 					// TRANSLATORS: You accept the trade treaty proposed by <King>'s Kingdom<Color>.
 					snprintf(str, MAX_STR_LEN+1, _("You accept the trade treaty proposed by %s's Kingdom%s."), FROM_NATION, FROM_COLOR);
-				}
 				else if( treatyType == TALK_PROPOSE_FRIENDLY_TREATY )
-				{
-					// TRANSLATORS: You accept the friendly treaty proposed by <King>'s Kingdom<Color>.
-					snprintf(str, MAX_STR_LEN+1, _("You accept the friendly treaty proposed by %s's Kingdom%s."), FROM_NATION, FROM_COLOR);
-				}
-				else if( treatyType == TALK_PROPOSE_ALLIANCE_TREATY )
-				{
-					// TRANSLATORS: You accept the alliance treaty proposed by <King>'s Kingdom<Color>.
-					snprintf(str, MAX_STR_LEN+1, _("You accept the alliance treaty proposed by %s's Kingdom%s."), FROM_NATION, FROM_COLOR);
-				}
+					// TRANSLATORS: You accept the non-aggression pact proposed by <King>'s Kingdom<Color>.
+					snprintf(str, MAX_STR_LEN+1, _("You accept the non-aggression pact proposed by %s's Kingdom%s."), FROM_NATION, FROM_COLOR);
+				else
+					// TRANSLATORS: You accept the defensive alliance proposed by <King>'s Kingdom<Color>.
+					snprintf(str, MAX_STR_LEN+1, _("You accept the defensive alliance proposed by %s's Kingdom%s."), FROM_NATION, FROM_COLOR);
 			}
 			else
 			{
 				if( treatyType == TALK_PROPOSE_TRADE_TREATY )
-				{
 					// TRANSLATORS: You reject the trade treaty proposed by <King>'s Kingdom<Color>.
 					snprintf(str, MAX_STR_LEN+1, _("You reject the trade treaty proposed by %s's Kingdom%s."), FROM_NATION, FROM_COLOR);
-				}
 				else if( treatyType == TALK_PROPOSE_FRIENDLY_TREATY )
-				{
-					// TRANSLATORS: You reject the friendly treaty proposed by <King>'s Kingdom<Color>.
-					snprintf(str, MAX_STR_LEN+1, _("You reject the friendly treaty proposed by %s's Kingdom%s."), FROM_NATION, FROM_COLOR);
-				}
-				else if( treatyType == TALK_PROPOSE_ALLIANCE_TREATY )
-				{
-					// TRANSLATORS: You reject the alliance treaty proposed by <King>'s Kingdom<Color>.
-					snprintf(str, MAX_STR_LEN+1, _("You reject the alliance treaty proposed by %s's Kingdom%s."), FROM_NATION, FROM_COLOR);
-				}
+					// TRANSLATORS: You reject the non-aggression pact proposed by <King>'s Kingdom<Color>.
+					snprintf(str, MAX_STR_LEN+1, _("You reject the non-aggression pact proposed by %s's Kingdom%s."), FROM_NATION, FROM_COLOR);
+				else
+					// TRANSLATORS: You reject the defensive alliance proposed by <King>'s Kingdom<Color>.
+					snprintf(str, MAX_STR_LEN+1, _("You reject the defensive alliance proposed by %s's Kingdom%s."), FROM_NATION, FROM_COLOR);
 			}
 		}
 	}
 }
 //------- End of function TalkMsg::propose_treaty ------//
+
+
+//----- Begin of function TalkMsg::propose_offensive_pact ------//
+//
+// talk_para1 - the target nation
+// talk_para2 - duration of the pact (no. of years)
+//
+void TalkMsg::propose_offensive_pact()
+{
+	int years = treaty_years(talk_para2);
+
+	if( reply_type == REPLY_WAITING || !should_disp_reply )
+	{
+		if( viewing_nation_recno == from_nation_recno )
+			// TRANSLATORS: You propose to <King 1>'s Kingdom<Color> a <n>-year offensive alliance against <King 2>'s Kingdom<Color>.
+			snprintf(str, MAX_STR_LEN+1, _("You propose to %s's Kingdom%s a %d-year offensive alliance against %s's Kingdom%s."), TO_NATION, TO_COLOR, years, NATION_PARA1, COLOR_PARA1);
+		else
+			// TRANSLATORS: <King 1>'s Kingdom<Color> proposes a <n>-year offensive alliance against <King 2>'s Kingdom<Color>.
+			snprintf(str, MAX_STR_LEN+1, _("%s's Kingdom%s proposes a %d-year offensive alliance against %s's Kingdom%s."), FROM_NATION, FROM_COLOR, years, NATION_PARA1, COLOR_PARA1);
+	}
+	else
+	{
+		if( viewing_nation_recno == from_nation_recno )
+		{
+			if( reply_type == REPLY_ACCEPT )
+				// TRANSLATORS: <King 1>'s Kingdom<Color> agrees to attack <King 2>'s Kingdom<Color> together with you.
+				snprintf(str, MAX_STR_LEN+1, _("%s's Kingdom%s agrees to attack %s's Kingdom%s together with you."), TO_NATION, TO_COLOR, NATION_PARA1, COLOR_PARA1);
+			else
+				// TRANSLATORS: <King 1>'s Kingdom<Color> refuses to attack <King 2>'s Kingdom<Color> together with you.
+				snprintf(str, MAX_STR_LEN+1, _("%s's Kingdom%s refuses to attack %s's Kingdom%s together with you."), TO_NATION, TO_COLOR, NATION_PARA1, COLOR_PARA1);
+		}
+		else
+		{
+			if( reply_type == REPLY_ACCEPT )
+				// TRANSLATORS: You agree to attack <King>'s Kingdom<Color> together with <King 2>'s Kingdom<Color>.
+				snprintf(str, MAX_STR_LEN+1, _("You agree to attack %s's Kingdom%s together with %s's Kingdom%s."), NATION_PARA1, COLOR_PARA1, FROM_NATION, FROM_COLOR);
+			else
+				// TRANSLATORS: You refuse to attack <King>'s Kingdom<Color> together with <King 2>'s Kingdom<Color>.
+				snprintf(str, MAX_STR_LEN+1, _("You refuse to attack %s's Kingdom%s together with %s's Kingdom%s."), NATION_PARA1, COLOR_PARA1, FROM_NATION, FROM_COLOR);
+		}
+	}
+}
+//------- End of function TalkMsg::propose_offensive_pact ------//
+
+
+//----- Begin of function TalkMsg::call_to_arms ------//
+//
+// talk_para1 - the nation that attacked the caller
+//
+void TalkMsg::call_to_arms()
+{
+	if( reply_type == REPLY_WAITING || !should_disp_reply )
+	{
+		if( viewing_nation_recno == from_nation_recno )
+			// TRANSLATORS: You call your ally <King 1>'s Kingdom<Color> to arms against <King 2>'s Kingdom<Color>.
+			snprintf(str, MAX_STR_LEN+1, _("You call your ally %s's Kingdom%s to arms against %s's Kingdom%s."), TO_NATION, TO_COLOR, NATION_PARA1, COLOR_PARA1);
+		else
+			// TRANSLATORS: Your ally <King 1>'s Kingdom<Color> has been attacked and calls you to arms against <King 2>'s Kingdom<Color>.
+			snprintf(str, MAX_STR_LEN+1, _("Your ally %s's Kingdom%s has been attacked and calls you to arms against %s's Kingdom%s."), FROM_NATION, FROM_COLOR, NATION_PARA1, COLOR_PARA1);
+	}
+	else
+	{
+		if( viewing_nation_recno == from_nation_recno )
+		{
+			if( reply_type == REPLY_ACCEPT )
+				// TRANSLATORS: <King 1>'s Kingdom<Color> joins your war against <King 2>'s Kingdom<Color>.
+				snprintf(str, MAX_STR_LEN+1, _("%s's Kingdom%s joins your war against %s's Kingdom%s."), TO_NATION, TO_COLOR, NATION_PARA1, COLOR_PARA1);
+			else
+				// TRANSLATORS: <King 1>'s Kingdom<Color> abandons you against <King 2>'s Kingdom<Color> and breaks your alliance.
+				snprintf(str, MAX_STR_LEN+1, _("%s's Kingdom%s abandons you against %s's Kingdom%s and breaks your alliance."), TO_NATION, TO_COLOR, NATION_PARA1, COLOR_PARA1);
+		}
+		else
+		{
+			if( reply_type == REPLY_ACCEPT )
+				// TRANSLATORS: You join the war of <King 1>'s Kingdom<Color> against <King 2>'s Kingdom<Color>.
+				snprintf(str, MAX_STR_LEN+1, _("You join the war of %s's Kingdom%s against %s's Kingdom%s."), FROM_NATION, FROM_COLOR, NATION_PARA1, COLOR_PARA1);
+			else
+				// TRANSLATORS: You abandon your ally <King>'s Kingdom<Color> and break your alliance.
+				snprintf(str, MAX_STR_LEN+1, _("You abandon your ally %s's Kingdom%s and break your alliance."), FROM_NATION, FROM_COLOR);
+		}
+	}
+}
+//------- End of function TalkMsg::call_to_arms ------//
 
 
 //----- Begin of function TalkMsg::end_treaty ------//
@@ -332,13 +386,13 @@ void TalkMsg::end_treaty(short treatyType)
 		}
 		else if( treatyType == TALK_END_FRIENDLY_TREATY )
 		{
-			// TRANSLATORS: You terminate your friendly treaty with <King>'s Kingdom<Color>.
-			snprintf(str, MAX_STR_LEN+1, _("You terminate your friendly treaty with %s's Kingdom%s."), TO_NATION, TO_COLOR);
+			// TRANSLATORS: You terminate your non-aggression pact with <King>'s Kingdom<Color>.
+			snprintf(str, MAX_STR_LEN+1, _("You terminate your non-aggression pact with %s's Kingdom%s."), TO_NATION, TO_COLOR);
 		}
 		else if( treatyType == TALK_END_ALLIANCE_TREATY )
 		{
-			// TRANSLATORS: You terminate your alliance treaty with <King>'s Kingdom<Color>.
-			snprintf(str, MAX_STR_LEN+1, _("You terminate your alliance treaty with %s's Kingdom%s."), TO_NATION, TO_COLOR);
+			// TRANSLATORS: You terminate your defensive alliance with <King>'s Kingdom<Color>.
+			snprintf(str, MAX_STR_LEN+1, _("You terminate your defensive alliance with %s's Kingdom%s."), TO_NATION, TO_COLOR);
 		}
 	}
 	else
@@ -350,13 +404,13 @@ void TalkMsg::end_treaty(short treatyType)
 		}
 		else if( treatyType == TALK_END_FRIENDLY_TREATY )
 		{
-			// TRANSLATORS: <King>'s Kingdom<Color> terminates its friendly treaty with you.
-			snprintf(str, MAX_STR_LEN+1, _("%s's Kingdom%s terminates its friendly treaty with you."), FROM_NATION, FROM_COLOR);
+			// TRANSLATORS: <King>'s Kingdom<Color> terminates its non-aggression pact with you.
+			snprintf(str, MAX_STR_LEN+1, _("%s's Kingdom%s terminates its non-aggression pact with you."), FROM_NATION, FROM_COLOR);
 		}
 		else if( treatyType == TALK_END_ALLIANCE_TREATY )
 		{
-			// TRANSLATORS: <King>'s Kingdom<Color> terminates its alliance treaty with you.
-			snprintf(str, MAX_STR_LEN+1, _("%s's Kingdom%s terminates its alliance treaty with you."), FROM_NATION, FROM_COLOR);
+			// TRANSLATORS: <King>'s Kingdom<Color> terminates its defensive alliance with you.
+			snprintf(str, MAX_STR_LEN+1, _("%s's Kingdom%s terminates its defensive alliance with you."), FROM_NATION, FROM_COLOR);
 		}
 	}
 }

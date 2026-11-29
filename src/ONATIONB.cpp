@@ -57,7 +57,7 @@ const char* NationRelation::relation_status_str_array[5] =
 	N_("War"),
 	N_("Tense"),
 	N_("Neutral"),
-	N_("Friendly"),
+	N_("Pact"),			// friendly status = non-aggression pact
 	N_("Alliance")
 };
 
@@ -121,6 +121,9 @@ void NationBase::init(int nationType, int raceId, int colorSchemeId, uint32_t pl
 	nation_color	 = game.color_remap_array[colorSchemeId].main_color;
 
 	last_war_date   = info.game_date;
+
+	treaty_breach_count = 0;
+	last_treaty_breach_date = 0;
 
 	//------- if this is the local player's nation -------//
 
@@ -704,6 +707,10 @@ void NationBase::next_day()
 	is_at_war_yesterday = is_at_war_today;
 	is_at_war_today	  = 0;
 
+	//------ end expired treaties and pacts ------//
+
+	process_treaties();
+
 	//--- if the king is dead, and now looking for a successor ---//
 
 	if( !king_unit_recno )
@@ -1146,6 +1153,9 @@ void NationBase::set_relation_status(short nationRecno, char newStatus, char rec
 
 	relation_status_array[nationRecno-1] = newStatus;
 	nationRelation->status = newStatus;
+
+	if( newStatus < NATION_FRIENDLY )		// a timed treaty ends with the friendly/alliance status
+		nationRelation->treaty_expiry_date = 0;
 	nationRelation->last_change_status_date = info.game_date;
 
 	int newRelationLevel = newStatus * RELATION_LEVEL_PER_STATUS;
@@ -1286,12 +1296,21 @@ char NationBase::get_relation_should_attack(short nationRecno)
 // <int> nationRecno - recno of the nation with which this nation
 //							  will form treaty.
 //
-void NationBase::form_friendly_treaty(int nationRecno)
+void NationBase::form_friendly_treaty(int nationRecno, int treatyYears)
 {
 	err_when( nationRecno == nation_recno );
 	err_when( nation_array.is_deleted(nationRecno) );
 
 	set_relation_status(nationRecno, NATION_FRIENDLY);
+
+	//---- a friendly treaty is a non-aggression pact for a number of years ----//
+
+	int expiryDate = info.game_date + treatyYears * 365;
+
+	get_relation(nationRecno)->treaty_expiry_date = expiryDate;
+	nation_array[nationRecno]->get_relation(nation_recno)->treaty_expiry_date = expiryDate;
+
+	AI_LOG(nation_recno, "TREATY", "with=N%d type=non_aggression years=%d", nationRecno, treatyYears);
 }
 //------- End of function NationBase::form_friendly_treaty -------//
 
@@ -1301,12 +1320,21 @@ void NationBase::form_friendly_treaty(int nationRecno)
 // <int> nationRecno - recno of the nation with which this nation
 //							  will form treaty.
 //
-void NationBase::form_alliance_treaty(int nationRecno)
+void NationBase::form_alliance_treaty(int nationRecno, int treatyYears)
 {
 	err_when( nationRecno == nation_recno );
 	err_when( nation_array.is_deleted(nationRecno) );
 
 	set_relation_status(nationRecno, NATION_ALLIANCE);
+
+	//---- an alliance treaty is a defensive alliance for a number of years ----//
+
+	int expiryDate = info.game_date + treatyYears * 365;
+
+	get_relation(nationRecno)->treaty_expiry_date = expiryDate;
+	nation_array[nationRecno]->get_relation(nation_recno)->treaty_expiry_date = expiryDate;
+
+	AI_LOG(nation_recno, "TREATY", "with=N%d type=defensive_alliance years=%d", nationRecno, treatyYears);
 
 	//--- allied nations are oblied to trade with each other ---//
 
@@ -1332,17 +1360,22 @@ void NationBase::form_alliance_treaty(int nationRecno)
 //
 // <int> newStatus - the new status after breaking the treaty.
 //
-void NationBase::end_treaty(int withNationRecno,int newStatus)
+void NationBase::end_treaty(int withNationRecno,int newStatus, int breachType)
 {
+	//----- ending a treaty that is still running is a breach -----//
+
+	if( breachType && is_treaty_binding(withNationRecno) )
+		breach_treaty(withNationRecno, breachType);
+
 	//----- decrease reputation when terminating a treaty -----//
 
 	Nation* withNation = nation_array[withNationRecno];
 
-	if( withNation->reputation > 0 )
+	if( breachType && withNation->reputation > 0 )
 	{
 		int curStatus = get_relation_status(withNationRecno);
 
-		if( curStatus == TALK_END_FRIENDLY_TREATY )
+		if( curStatus == NATION_FRIENDLY )
 			change_reputation( -withNation->reputation * 10 / 100 );
 		else
 			change_reputation( -withNation->reputation * 20 / 100 );
@@ -1430,12 +1463,16 @@ void NationBase::being_attacked(int attackNationRecno)
 		if( nationRelation->status == NATION_ALLIANCE ||
 			 nationRelation->status == NATION_FRIENDLY )
 		{
-			attackNation->end_treaty(nation_recno, NATION_HOSTILE);		// the attacking nation abruptly terminates the treaty with us, not we terminate the treaty with them, so attackNation->end_treaty() should be called instead of end_treaty()
+			attackNation->end_treaty(nation_recno, NATION_HOSTILE, BREACH_ATTACK);		// the attacking nation abruptly terminates the treaty with us, not we terminate the treaty with them, so attackNation->end_treaty() should be called instead of end_treaty()
 		}
 		else
 		{
 			set_relation_status(attackNationRecno, NATION_HOSTILE);
 		}
+
+		//---- the attacker has started a war with us, call our allies ----//
+
+		start_war_by_aggressor(attackNationRecno);
 	}
 
 	//---- reset the inter-national peace days counter ----//
@@ -2398,7 +2435,9 @@ const char* NationRelation::status_str()
 //
 char* NationRelation::status_duration_str()
 {
-	int statusDays  = info.game_date - last_change_status_date;
+	//--- for a timed treaty, show the time until it ends ---//
+
+	int statusDays  = treaty_days_left() > 0 ? treaty_days_left() : info.game_date - last_change_status_date;
 	int statusYear  = statusDays / 365;
 	int statusMonth = (statusDays - statusYear * 365) / 30;
 
@@ -2406,7 +2445,7 @@ char* NationRelation::status_duration_str()
 
 	str = "";
 
-	if( statusYear > 1 )
+	if( statusYear >= 1 )
 	{
 		// TRANSLATORS: Part of "%d year(s) and %d month(s)"
 		str.catf(ngettext("%d year and", "%d years and", statusYear), statusYear);
@@ -2424,6 +2463,14 @@ char* NationRelation::status_duration_str()
 //
 const char* NationRelation::duration_of_status_str()
 {
+	if( treaty_days_left() > 0 )
+	{
+		if( status == NATION_ALLIANCE )
+			return _("Defensive Alliance Ends In");
+		else
+			return _("Non-aggression Pact Ends In");
+	}
+
 	return _(duration_of_status_str_array[status]);
 }
 //------ End of function NationRelation::duration_of_status_str -----//

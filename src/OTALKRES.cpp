@@ -138,9 +138,19 @@ int TalkRes::set_talk_choices()
 			add_main_choices();
 			return 1;
 
-		case TALK_PROPOSE_TRADE_TREATY:
 		case TALK_PROPOSE_FRIENDLY_TREATY:
 		case TALK_PROPOSE_ALLIANCE_TREATY:
+			rc = add_treaty_years_choices();
+			break;
+
+		case TALK_PROPOSE_OFFENSIVE_PACT:
+			rc = add_offensive_pact_choices();
+			break;
+
+		case TALK_CALL_TO_ARMS:		// only sent automatically
+			return 0;
+
+		case TALK_PROPOSE_TRADE_TREATY:
 		case TALK_END_TRADE_TREATY:
 		case TALK_END_FRIENDLY_TREATY:
 		case TALK_END_ALLIANCE_TREATY:
@@ -207,11 +217,11 @@ void TalkRes::add_main_choices()
 	static const char* talkMsgArray[] =
 	{
 		N_("Propose a trade treaty."),
-		N_("Propose a friendly treaty."),
-		N_("Propose an alliance treaty."),
+		N_("Propose a non-aggression pact."),
+		N_("Propose a defensive alliance."),
 		N_("Terminate our trade treaty."),
-		N_("Terminate our friendly treaty."),
-		N_("Terminate our alliance treaty."),
+		N_("Terminate our non-aggression pact."),
+		N_("Terminate our defensive alliance."),
 		N_("Request immediate military aid."),
 		N_("Request a trade embargo."),
 		N_("Request a cease-fire."),
@@ -226,6 +236,8 @@ void TalkRes::add_main_choices()
 		N_("Request technology."),
 		N_("Offer to purchase throne and unite kingdoms."),
 		N_("Surrender."),
+		N_("Propose an offensive alliance against a foe."),
+		"",		// TALK_CALL_TO_ARMS is only sent automatically
 	};
 
 	//-----------------------------------------//
@@ -235,6 +247,9 @@ void TalkRes::add_main_choices()
 
 	for( int i=1 ; i<=MAX_TALK_TYPE ; i++ )	
 	{
+		if( i == TALK_CALL_TO_ARMS )
+			continue;
+
 		if( !can_send_msg(cur_talk_msg.to_nation_recno, nation_array.player_recno, i) )
 			continue;
 
@@ -247,6 +262,96 @@ void TalkRes::add_main_choices()
 	}
 }
 //----- End of function TalkRes::add_main_choices -------//
+
+
+//---- Begin of function TalkRes::add_treaty_years_choices ------//
+//
+// Choose the duration of a non-aggression pact or defensive alliance.
+//
+int TalkRes::add_treaty_years_choices()
+{
+	if( cur_talk_msg.talk_para1 )
+		return 0;
+
+	choice_question = _("For how many years?");
+
+	add_talk_choice( _("3 years."), TREATY_YEARS_SHORT );
+	add_talk_choice( _("5 years."), TREATY_YEARS_MEDIUM );
+	add_talk_choice( _("10 years."), TREATY_YEARS_LONG );
+
+	return 1;
+}
+//----- End of function TalkRes::add_treaty_years_choices -------//
+
+
+//---- Begin of function TalkRes::add_offensive_pact_choices ------//
+//
+// Choose the target of an offensive alliance (talk_para1) and its
+// duration (talk_para2).
+//
+int TalkRes::add_offensive_pact_choices()
+{
+	if( !cur_talk_msg.talk_para1 )
+	{
+		choice_question = _("Attack which kingdom together?");
+
+		for( int i=1 ; i<=nation_array.size() ; i++ )
+		{
+			if( !is_offensive_pact_target(cur_talk_msg.from_nation_recno, cur_talk_msg.to_nation_recno, i) )
+				continue;
+
+			nation_name_str_array[i-1] = select_nation_color(nation_array[i]->color_scheme_id);
+			nation_name_str_array[i-1] += nation_array[i]->nation_name();
+
+			add_talk_choice( nation_name_str_array[i-1], i );
+		}
+
+		return 1;
+	}
+	else if( !cur_talk_msg.talk_para2 )
+	{
+		choice_question = _("For how many years?");
+
+		add_talk_choice( _("3 years."), TREATY_YEARS_SHORT );
+		add_talk_choice( _("5 years."), TREATY_YEARS_MEDIUM );
+		add_talk_choice( _("10 years."), TREATY_YEARS_LONG );
+
+		return 1;
+	}
+
+	return 0;
+}
+//----- End of function TalkRes::add_offensive_pact_choices -------//
+
+
+//---- Begin of function TalkRes::is_offensive_pact_target ------//
+//
+// Whether <targetNationRecno> can be the target of an offensive alliance
+// between the two nations.
+//
+int TalkRes::is_offensive_pact_target(int fromNationRecno, int toNationRecno, int targetNationRecno)
+{
+	if( nation_array.is_deleted(targetNationRecno) ||
+		 targetNationRecno == fromNationRecno ||
+		 targetNationRecno == toNationRecno )
+	{
+		return 0;
+	}
+
+	Nation* fromNation = nation_array[fromNationRecno];
+	Nation* toNation   = nation_array[toNationRecno];
+
+	//--- both must know the target, and the proposer must not be allied with it ---//
+
+	if( !fromNation->get_relation(targetNationRecno)->has_contact ||
+		 !toNation->get_relation(targetNationRecno)->has_contact )
+	{
+		return 0;
+	}
+
+	return fromNation->get_relation_status(targetNationRecno) != NATION_ALLIANCE;
+}
+//----- End of function TalkRes::is_offensive_pact_target -------//
 
 
 //---- Begin of function TalkRes::add_trade_embargo_choices ------//
@@ -528,13 +633,31 @@ int TalkRes::can_send_msg(int toNationRecno, int fromNationRecno, int talkId)
 					 relationStatus !=NATION_HOSTILE &&
 					 !toNation->get_relation(fromNationRecno)->trade_treaty;
 
-		case TALK_PROPOSE_FRIENDLY_TREATY:
+		case TALK_PROPOSE_FRIENDLY_TREATY:		// non-aggression pact, may be renewed in its last year
 			return relationStatus==NATION_TENSE ||
-					 relationStatus==NATION_NEUTRAL;
+					 relationStatus==NATION_NEUTRAL ||
+					 ( relationStatus==NATION_FRIENDLY && nationRelation->treaty_days_left() < 365 );
 
-		case TALK_PROPOSE_ALLIANCE_TREATY:
+		case TALK_PROPOSE_ALLIANCE_TREATY:		// defensive alliance, may be renewed in its last year
 			return relationStatus==NATION_FRIENDLY ||
-					 relationStatus==NATION_NEUTRAL;
+					 relationStatus==NATION_NEUTRAL ||
+					 ( relationStatus==NATION_ALLIANCE && nationRelation->treaty_days_left() < 365 );
+
+		case TALK_PROPOSE_OFFENSIVE_PACT:
+		{
+			if( relationStatus == NATION_HOSTILE || fromNation->has_offensive_pact(toNationRecno) )
+				return 0;
+
+			for( int i=nation_array.size() ; i>0 ; i-- )
+			{
+				if( is_offensive_pact_target(fromNationRecno, toNationRecno, i) )
+					return 1;
+			}
+			return 0;
+		}
+
+		case TALK_CALL_TO_ARMS:
+			return relationStatus==NATION_ALLIANCE;
 
 		case TALK_END_TRADE_TREATY:
 			return relationStatus !=NATION_ALLIANCE && 		// allied nations are oblied to trade with each other
@@ -830,6 +953,35 @@ void TalkRes::send_talk_msg_now(TalkMsg* talkMsgPtr)
 //-------- End of function TalkRes::send_talk_msg_now ---------//
 
 
+//------- Begin of function TalkRes::process_rejected_reply --------//
+//
+// Consequences of rejecting a message. Must not send messages.
+//
+void TalkRes::process_rejected_reply(TalkMsg* talkMsgPtr)
+{
+	if( talkMsgPtr->talk_id != TALK_CALL_TO_ARMS )
+		return;
+
+	if( nation_array.is_deleted(talkMsgPtr->from_nation_recno) ||
+		 nation_array.is_deleted(talkMsgPtr->to_nation_recno) )
+	{
+		return;
+	}
+
+	//--- refusing to help a defensive ally breaks the alliance ---//
+
+	Nation* toNation = nation_array[talkMsgPtr->to_nation_recno];
+	int     allyNationRecno = talkMsgPtr->from_nation_recno;
+
+	if( toNation->get_relation_status(allyNationRecno) == NATION_ALLIANCE )
+	{
+		toNation->breach_treaty(allyNationRecno, BREACH_REFUSE_CALL);
+		toNation->end_treaty(allyNationRecno, NATION_NEUTRAL, 0);		// 0 - the breach has been counted already
+	}
+}
+//-------- End of function TalkRes::process_rejected_reply ---------//
+
+
 //------- Begin of function TalkRes::reply_talk_msg --------//
 //
 // If the nation which receives this message decides to accept
@@ -890,6 +1042,11 @@ void TalkRes::reply_talk_msg(int talkMsgRecno, char replyType, char remoteAction
 		case NATION_REMOTE:
 			break;
 	}
+
+	//------- if the offer is rejected -------//
+
+	if( talkMsgPtr->reply_type == REPLY_REJECT )
+		process_rejected_reply(talkMsgPtr);
 
 	//------- if the offer is accepted -------//
 
@@ -1186,6 +1343,8 @@ void TalkRes::process_talk_msg()
 
 			nation_array[talkMsg->from_nation_recno]->ai_notify_reply(i);
 			talkMsg = get_talk_msg(i); // in case talkMsg ptr was invalidated in resize
+
+			process_rejected_reply(talkMsg);		// no answer to a call to arms is a refusal
 		}
 
 		//--- delete the talk message after a year ---//

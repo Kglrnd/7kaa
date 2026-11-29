@@ -1009,7 +1009,7 @@ static void visit_talk_res(Visitor *v, TalkRes *tr)
 	v->skip(39); /* &tr->talk_msg_array */
 }
 
-enum { TALK_RES_RECORD_SIZE = 214 };
+enum { TALK_RES_RECORD_SIZE = 228 };		// 2.15.6: 214, + 2 talk types
 
 //-------- Start of function TalkRes::write_file -------------//
 //

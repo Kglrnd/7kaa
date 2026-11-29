@@ -50,6 +50,12 @@ ev == "UNITE_AGAINST" { unites++ }
 
 ev == "NATION" { nations_total++ }
 
+ev == "TREATY"         { treaty[kv["type"] " " kv["years"] "y"]++; treaties++ }
+ev == "TREATY_EXPIRED" { expired++ }
+ev == "PACT"           { pacts++ }
+ev == "PACT_END"       { pact_ends++ }
+ev == "BREACH"         { breach[kv["type"]]++; breaches++ }
+
 ev == "GAME_END" {
 	survivors_sum += kv["survivors"]
 	end_reason[kv["reason"]]++
@@ -79,6 +85,16 @@ END {
 	printf "  surrenders            %s\n", per(surrenders)
 	printf "  kingdoms defeated     %s\n", per(defeats)
 	printf "  unite against leader  %s\n", per(unites)
+	print ""
+
+	print "Timed treaties (per game)"
+	printf "  treaties formed       %s\n", per(treaties)
+	for( t in treaty ) printf "    %-28s %s\n", t, per(treaty[t])
+	printf "  treaties expired      %s\n", per(expired)
+	printf "  offensive pacts       %s   (ended %s)\n", per(pacts), per(pact_ends)
+	printf "  breaches              %s   (1 end early, 2 attack, 3 refuse call, 4 separate peace:", per(breaches)
+	for( b in breach ) printf " %s=%s", b, per(breach[b])
+	print ")"
 	print ""
 
 	print "Diplomacy: sent / answered / accepted"

@@ -88,6 +88,7 @@ static NewsInfo news_info_array[] =
 	{ &News::multi_quit_game, 1 },
 	{ &News::multi_save_game, 1 },
 	{ &News::multi_connection_lost, 1 },
+	{ &News::treaty_expired, 1 },
 };
 
 //------- Define static variables --------//
@@ -1847,3 +1848,23 @@ char* News::nation_color_str2()
 	return colorCodeStr;
 }
 //------- End of function News::nation_color_str2 -----//
+//------ Begin of function News::treaty_expired -----//
+//
+// nation_name_id1 - the nation the player had the treaty with
+// short_para1     - NATION_FRIENDLY (non-aggression pact) or NATION_ALLIANCE (defensive alliance)
+//
+void News::treaty_expired()
+{
+	if( short_para1 == NATION_ALLIANCE )
+	{
+		// TRANSLATORS: Your defensive alliance with <King>'s Kingdom<Color> has expired.
+		snprintf(str, MAX_STR_LEN+1, _("Your defensive alliance with %s's Kingdom%s has expired."), king_name1(), nation_color_str1());
+	}
+	else
+	{
+		// TRANSLATORS: Your non-aggression pact with <King>'s Kingdom<Color> has expired.
+		snprintf(str, MAX_STR_LEN+1, _("Your non-aggression pact with %s's Kingdom%s has expired."), king_name1(), nation_color_str1());
+	}
+}
+//------- End of function News::treaty_expired -----//
+

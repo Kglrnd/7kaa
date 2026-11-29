@@ -544,7 +544,14 @@ void Firm::ai_firm_captured(int capturerNationRecno)
 		return;
 
 	if( ownNation->get_relation(capturerNationRecno)->status >= NATION_FRIENDLY )
-		ownNation->ai_end_treaty(capturerNationRecno);
+	{
+		//--- capturing a firm of a treaty partner breaks the treaty: the capturer is the one to blame ---//
+
+		if( ownNation->is_treaty_binding(capturerNationRecno) )
+			nation_array[capturerNationRecno]->breach_treaty(nation_recno, BREACH_ATTACK);
+
+		ownNation->end_treaty(capturerNationRecno, NATION_NEUTRAL, 0);		// 0 - not our breach
+	}
 
 	talk_res.ai_send_talk_msg(capturerNationRecno, nation_recno, TALK_DECLARE_WAR);
 }

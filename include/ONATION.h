@@ -593,6 +593,10 @@ public:
 	int			think_demand_tribute_aid();
 	int 			think_give_tribute_aid(TalkMsg* rejectedMsg);
 	int			think_request_surrender();
+	int			think_propose_offensive_pact();
+
+	int			ai_treaty_years(int withNationRecno);
+	int			defensive_allies_military(int nationRecno);
 
 	int			ai_process_talk_msg(ActionNode* actionNode);
 	void 			ai_notify_reply(int talkMsgRecno);
@@ -617,6 +621,8 @@ public:
 	int 			consider_take_tech(TalkMsg* talkMsg);
 	int 			consider_give_tech(TalkMsg* talkMsg);
 	int			consider_accept_surrender_request(TalkMsg* talkMsg);
+	int			consider_offensive_pact(TalkMsg* talkMsg);
+	int			consider_call_to_arms(TalkMsg* talkMsg);
 
 	int			consider_alliance_rating(int nationRecno);
 	int 			should_consider_friendly(int withNationRecno);

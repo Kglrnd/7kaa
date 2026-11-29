@@ -1400,7 +1400,7 @@ msgstr "Freundlich"
 
 #: src/ONATIONB.cpp:60
 msgid "Alliance"
-msgstr "Allianz"
+msgstr "Bündnis"
 
 #: src/ONATIONB.cpp:65
 #, fuzzy
@@ -10499,3 +10499,164 @@ msgstr ""
 #~ msgid "Your spy %1$s has been exposed and executed on his mission to %2$s."
 #~ msgstr ""
 #~ "Ihr Spion %s wurde auf seiner Mission zu %s entdeckt und hingerichtet."
+
+# --- Timed treaties, offensive and defensive alliances (7kaa KI-Ausbau) ---
+
+msgid "Propose a non-aggression pact."
+msgstr "Nichtangriffspakt vorschlagen."
+
+msgid "Propose a defensive alliance."
+msgstr "Verteidigungsbündnis vorschlagen."
+
+msgid "Terminate our non-aggression pact."
+msgstr "Unseren Nichtangriffspakt kündigen."
+
+msgid "Terminate our defensive alliance."
+msgstr "Unser Verteidigungsbündnis kündigen."
+
+msgid "Propose an offensive alliance against a foe."
+msgstr "Angriffsbündnis gegen einen Feind vorschlagen."
+
+msgid "For how many years?"
+msgstr "Für wie viele Jahre?"
+
+msgid "3 years."
+msgstr "3 Jahre."
+
+msgid "5 years."
+msgstr "5 Jahre."
+
+msgid "10 years."
+msgstr "10 Jahre."
+
+msgid "Attack which kingdom together?"
+msgstr "Welches Königreich gemeinsam angreifen?"
+
+msgid "Pact"
+msgstr "Pakt"
+
+msgid "Defensive Alliance Ends In"
+msgstr "Verteidigungsbündnis endet in"
+
+msgid "Non-aggression Pact Ends In"
+msgstr "Nichtangriffspakt endet in"
+
+#, c-format
+msgid "You propose a %d-year non-aggression pact to %s's Kingdom%s."
+msgstr "Sie schlagen einen %d-jährigen Nichtangriffspakt mit dem Königreich %s%s vor."
+
+#, c-format
+msgid "You propose a %d-year defensive alliance to %s's Kingdom%s."
+msgstr "Sie schlagen ein %d-jähriges Verteidigungsbündnis mit dem Königreich %s%s vor."
+
+#, c-format
+msgid "%s's Kingdom%s proposes a %d-year non-aggression pact to you."
+msgstr "Das Königreich %s%s schlägt Ihnen einen %d-jährigen Nichtangriffspakt vor."
+
+#, c-format
+msgid "%s's Kingdom%s proposes a %d-year defensive alliance to you."
+msgstr "Das Königreich %s%s schlägt Ihnen ein %d-jähriges Verteidigungsbündnis vor."
+
+#, c-format
+msgid "%s's Kingdom%s accepts your proposed non-aggression pact."
+msgstr "Das Königreich %s%s nimmt Ihren vorgeschlagenen Nichtangriffspakt an."
+
+#, c-format
+msgid "%s's Kingdom%s accepts your proposed defensive alliance."
+msgstr "Das Königreich %s%s nimmt Ihr vorgeschlagenes Verteidigungsbündnis an."
+
+#, c-format
+msgid "%s's Kingdom%s rejects your proposed non-aggression pact."
+msgstr "Das Königreich %s%s lehnt Ihren vorgeschlagenen Nichtangriffspakt ab."
+
+#, c-format
+msgid "%s's Kingdom%s rejects your proposed defensive alliance."
+msgstr "Das Königreich %s%s lehnt Ihr vorgeschlagenes Verteidigungsbündnis ab."
+
+#, c-format
+msgid "You accept the non-aggression pact proposed by %s's Kingdom%s."
+msgstr "Sie nehmen den vom Königreich %s%s vorgeschlagenen Nichtangriffspakt an."
+
+#, c-format
+msgid "You accept the defensive alliance proposed by %s's Kingdom%s."
+msgstr "Sie nehmen das vom Königreich %s%s vorgeschlagene Verteidigungsbündnis an."
+
+#, c-format
+msgid "You reject the non-aggression pact proposed by %s's Kingdom%s."
+msgstr "Sie lehnen den vom Königreich %s%s vorgeschlagenen Nichtangriffspakt ab."
+
+#, c-format
+msgid "You reject the defensive alliance proposed by %s's Kingdom%s."
+msgstr "Sie lehnen das vom Königreich %s%s vorgeschlagene Verteidigungsbündnis ab."
+
+#, c-format
+msgid "You terminate your non-aggression pact with %s's Kingdom%s."
+msgstr "Sie kündigen Ihren Nichtangriffspakt mit dem Königreich %s%s."
+
+#, c-format
+msgid "You terminate your defensive alliance with %s's Kingdom%s."
+msgstr "Sie kündigen Ihr Verteidigungsbündnis mit dem Königreich %s%s."
+
+#, c-format
+msgid "%s's Kingdom%s terminates its non-aggression pact with you."
+msgstr "Das Königreich %s%s kündigt seinen Nichtangriffspakt mit Ihnen."
+
+#, c-format
+msgid "%s's Kingdom%s terminates its defensive alliance with you."
+msgstr "Das Königreich %s%s kündigt sein Verteidigungsbündnis mit Ihnen."
+
+#, c-format
+msgid "You propose to %s's Kingdom%s a %d-year offensive alliance against %s's Kingdom%s."
+msgstr "Sie schlagen dem Königreich %s%s ein %d-jähriges Angriffsbündnis gegen das Königreich %s%s vor."
+
+#, c-format
+msgid "%s's Kingdom%s proposes a %d-year offensive alliance against %s's Kingdom%s."
+msgstr "Das Königreich %s%s schlägt ein %d-jähriges Angriffsbündnis gegen das Königreich %s%s vor."
+
+#, c-format
+msgid "%s's Kingdom%s agrees to attack %s's Kingdom%s together with you."
+msgstr "Das Königreich %s%s ist bereit, das Königreich %s%s gemeinsam mit Ihnen anzugreifen."
+
+#, c-format
+msgid "%s's Kingdom%s refuses to attack %s's Kingdom%s together with you."
+msgstr "Das Königreich %s%s weigert sich, das Königreich %s%s gemeinsam mit Ihnen anzugreifen."
+
+#, c-format
+msgid "You agree to attack %s's Kingdom%s together with %s's Kingdom%s."
+msgstr "Sie greifen das Königreich %s%s gemeinsam mit dem Königreich %s%s an."
+
+#, c-format
+msgid "You refuse to attack %s's Kingdom%s together with %s's Kingdom%s."
+msgstr "Sie weigern sich, das Königreich %s%s gemeinsam mit dem Königreich %s%s anzugreifen."
+
+#, c-format
+msgid "You call your ally %s's Kingdom%s to arms against %s's Kingdom%s."
+msgstr "Sie rufen Ihren Verbündeten, das Königreich %s%s, gegen das Königreich %s%s zu den Waffen."
+
+#, c-format
+msgid "Your ally %s's Kingdom%s has been attacked and calls you to arms against %s's Kingdom%s."
+msgstr "Ihr Verbündeter, das Königreich %s%s, wurde angegriffen und ruft Sie gegen das Königreich %s%s zu den Waffen."
+
+#, c-format
+msgid "%s's Kingdom%s joins your war against %s's Kingdom%s."
+msgstr "Das Königreich %s%s tritt Ihrem Krieg gegen das Königreich %s%s bei."
+
+#, c-format
+msgid "%s's Kingdom%s abandons you against %s's Kingdom%s and breaks your alliance."
+msgstr "Das Königreich %s%s lässt Sie gegen das Königreich %s%s im Stich und bricht Ihr Bündnis."
+
+#, c-format
+msgid "You join the war of %s's Kingdom%s against %s's Kingdom%s."
+msgstr "Sie treten dem Krieg des Königreichs %s%s gegen das Königreich %s%s bei."
+
+#, c-format
+msgid "You abandon your ally %s's Kingdom%s and break your alliance."
+msgstr "Sie lassen Ihren Verbündeten, das Königreich %s%s, im Stich und brechen Ihr Bündnis."
+
+#, c-format
+msgid "Your defensive alliance with %s's Kingdom%s has expired."
+msgstr "Ihr Verteidigungsbündnis mit dem Königreich %s%s ist abgelaufen."
+
+#, c-format
+msgid "Your non-aggression pact with %s's Kingdom%s has expired."
+msgstr "Ihr Nichtangriffspakt mit dem Königreich %s%s ist abgelaufen."

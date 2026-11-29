@@ -90,6 +90,7 @@ enum { NEWS_DIPLOMACY=1,
 		 NEWS_MULTI_QUIT_GAME,
 		 NEWS_MULTI_SAVE_GAME,
 		 NEWS_MULTI_CONNECTION_LOST,
+		 NEWS_TREATY_EXPIRED,
 	  };
 
 //------- Define struct News ---------//
@@ -177,6 +178,7 @@ public:
 	void  multi_quit_game();
 	void  multi_save_game();
 	void  multi_connection_lost();
+	void  treaty_expired();
 };
 #pragma pack()
 
@@ -255,6 +257,7 @@ public:
 	void  multi_quit_game(int nationRecno);
 	void  multi_save_game();
 	void  multi_connection_lost(int nationRecno);
+	void  treaty_expired(int nationRecno, int treatyStatus);
 
 	//--------------------------------------------//
 

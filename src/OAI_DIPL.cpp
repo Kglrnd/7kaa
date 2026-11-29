@@ -66,6 +66,9 @@ void Nation::think_diplomacy()
 	if( think_propose_friendly_treaty() )
 		return;
 
+	if( think_propose_offensive_pact() )
+		return;
+
 	if( think_end_treaty() )
 		return;
 
@@ -168,6 +171,16 @@ void Nation::ai_notify_reply(int talkMsgRecno)
 				relationChange = -5;
 			break;
 
+		case TALK_PROPOSE_OFFENSIVE_PACT:
+			if( talkMsg->reply_type == REPLY_REJECT )
+				relationChange = -5;
+			break;
+
+		case TALK_CALL_TO_ARMS:		// a refusal is handled as a breach of the alliance
+			if( talkMsg->reply_type == REPLY_ACCEPT )
+				relationChange = 10 + pref_allying_tendency/10;
+			break;
+
 		case TALK_REQUEST_DECLARE_WAR:
 			if( talkMsg->reply_type == REPLY_ACCEPT )
 				relationChange = pref_allying_tendency/10;
@@ -236,6 +249,7 @@ void Nation::ai_notify_reply(int talkMsgRecno)
 
 		if( talkMsg->talk_id != TALK_PROPOSE_ALLIANCE_TREATY && 		// the rejected request is not alliance treaty
 			 nationRelation->status >= NATION_FRIENDLY &&
+			 !is_treaty_binding(talkMsg->to_nation_recno) &&		// a running treaty is not broken out of anger
 			 nationRelation->ai_relation_level < 40-pref_allying_tendency/5 )		// 20 to 40
 		{
 			int talkId;
@@ -291,7 +305,7 @@ int Nation::think_propose_friendly_treaty()
 
 		nationRelation = get_relation(i);
 
-		if( !nationRelation->has_contact || nationRelation->status >= NATION_FRIENDLY )
+		if( !nationRelation->has_contact || !talk_res.can_send_msg(i, nation_recno, TALK_PROPOSE_FRIENDLY_TREATY) )		// also allows renewing a pact in its last year
 			continue;
 
 		if( !should_diplomacy_retry(TALK_PROPOSE_FRIENDLY_TREATY, i) )
@@ -308,7 +322,7 @@ int Nation::think_propose_friendly_treaty()
 
 	if( bestNationRecno )
 	{
-		talk_res.ai_send_talk_msg(bestNationRecno, nation_recno, TALK_PROPOSE_FRIENDLY_TREATY );
+		talk_res.ai_send_talk_msg(bestNationRecno, nation_recno, TALK_PROPOSE_FRIENDLY_TREATY, ai_treaty_years(bestNationRecno) );
 		return 1;
 	}
 
@@ -333,7 +347,7 @@ int Nation::think_propose_alliance_treaty()
 
 		nationRelation = get_relation(i);
 
-		if( !nationRelation->has_contact || nationRelation->status == NATION_ALLIANCE )
+		if( !nationRelation->has_contact || !talk_res.can_send_msg(i, nation_recno, TALK_PROPOSE_ALLIANCE_TREATY) )		// also allows renewing an alliance in its last year
 			continue;
 
 		if( !should_diplomacy_retry(TALK_PROPOSE_ALLIANCE_TREATY, i) )
@@ -350,7 +364,7 @@ int Nation::think_propose_alliance_treaty()
 
 	if( bestNationRecno )
 	{
-		talk_res.ai_send_talk_msg(bestNationRecno, nation_recno, TALK_PROPOSE_ALLIANCE_TREATY );
+		talk_res.ai_send_talk_msg(bestNationRecno, nation_recno, TALK_PROPOSE_ALLIANCE_TREATY, ai_treaty_years(bestNationRecno) );
 		return 1;
 	}
 
@@ -424,6 +438,9 @@ int Nation::think_end_treaty()
 		nationRelation = get_relation(i);
 
 		if( nationRelation->status < NATION_FRIENDLY )
+			continue;
+
+		if( is_treaty_binding(i) )		// an honest kingdom lets a running treaty expire instead of breaking it
 			continue;
 
 		if( nationRelation->ai_secret_attack ||

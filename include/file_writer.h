@@ -38,6 +38,7 @@ public:
    bool good() const;
    bool skip(size_t len);
    bool write_record_size(uint16_t size);
+   long tell() { return this->os.tell(); }
 
    template <typename FileT, typename MemT>
    bool write(MemT val)
