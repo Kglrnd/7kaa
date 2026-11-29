@@ -964,10 +964,9 @@ int FirmMarket::read_derived_file(File* filePtr)
 			market_product_array[productId-1] = market_goods_array + i;
 	}
 
-        //---- force ai to update restocking type and links after load ----//
-
-	if( firm_ai )
-		ai_link_checked = 0;
+	//--- classic: ai_link_checked was reset here for AI markets so that saved games from before the
+	//    restocking type update it after loading. Old saved games are not supported any more, and
+	//    the reset made a loaded game play differently from the saved one (tools/savetest-batch.sh). ---//
 
 	return 1;
 }
