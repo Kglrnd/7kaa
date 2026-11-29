@@ -62,7 +62,26 @@ void Spy::think_town_spy()
 	Town* townPtr = town_array[spy_place_para];
 
 	if( townPtr->nation_recno == true_nation_recno )		// anti-spy
+	{
+		//--- too many spies: counter-spies in our own towns become normal people again ---//
+
+		Nation* trueNation = nation_array[true_nation_recno];
+
+		if( trueNation->total_spy_count > trueNation->ai_max_spy_count() )
+		{
+			trueNation->total_spy_count--;		// so that not all spies drop their identity before the statistic is updated
+			drop_spy_identity();
+		}
 		return;
+	}
+
+	//------ no harm to a treaty partner, just watch ------//
+
+	if( townPtr->nation_recno && !nation_array[true_nation_recno]->ai_should_spy_on(townPtr->nation_recno) )
+	{
+		set_action_mode(SPY_IDLE);
+		return;
+	}
 
 	//------ if it's an independent town ------//
 
@@ -114,6 +133,14 @@ void Spy::think_firm_spy()
 
 	if( firmPtr->nation_recno == true_nation_recno )		// anti-spy
 		return;
+
+	//------ no harm to a treaty partner, just watch ------//
+
+	if( !nation_array[true_nation_recno]->ai_should_spy_on(firmPtr->nation_recno) )
+	{
+		set_action_mode(SPY_IDLE);
+		return;
+	}
 
 	//-------- try to capturing the firm --------//
 
@@ -342,7 +369,7 @@ int Spy::think_mobile_spy_new_action()
 
 	//-------- if we already have too many spies --------//
 
-	if( trueNation->total_spy_count > trueNation->total_population * (10+trueNation->pref_spy/5) / 100 )		// 10% to 30%
+	if( trueNation->total_spy_count > trueNation->ai_max_spy_count() )
 	{
 		dropIdentity = 1;
 	}

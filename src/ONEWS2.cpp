@@ -190,6 +190,27 @@ void NewsArray::nation_surrender(int nationRecno, int toNationRecno)
 //------- End of function NewsArray::nation_surrender -----//
 
 
+//------ Begin of function NewsArray::assassination_treaty_breach -----//
+//
+// <int> nationRecno      - the other kingdom
+// <int> playerIsAssassin - 1 if the player's spy is the assassin
+// <int> succeeded        - whether the commander was killed
+// <int> compensation     - compensation paid
+//
+void NewsArray::assassination_treaty_breach(int nationRecno, int playerIsAssassin, int succeeded, int compensation)
+{
+	News* newsPtr = add_news( NEWS_ASSASSINATION_TREATY_BREACH, NEWS_NORMAL, nationRecno );
+
+	if( newsPtr )
+	{
+		newsPtr->short_para1 = playerIsAssassin;
+		newsPtr->short_para2 = succeeded;
+		newsPtr->short_para3 = compensation;
+	}
+}
+//------- End of function NewsArray::assassination_treaty_breach -----//
+
+
 //------ Begin of function NewsArray::treaty_expired -----//
 //
 // <int> nationRecno  - the nation the player had the treaty with

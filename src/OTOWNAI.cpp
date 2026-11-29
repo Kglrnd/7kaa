@@ -1543,7 +1543,7 @@ int Town::think_counter_spy()
 
 	Nation* ownNation = nation_array[nation_recno];
 
-	if( ownNation->total_spy_count > ownNation->total_population * (10+ownNation->pref_spy/5) / 100 )		// 10% to 30%
+	if( ownNation->total_spy_count >= ownNation->ai_max_spy_count() )
 		return 0;
 
 	if( !ownNation->ai_should_spend(ownNation->pref_counter_spy/2) )		// 0 to 50
@@ -1607,7 +1607,7 @@ int Town::think_spying_town()
 	if( ownNation->total_population < 30-ownNation->pref_spy/10 )		// don't use spies if the population is too low, we need to use have people to grow population
 		return 0;
 
-	if( ownNation->total_spy_count > ownNation->total_population * (10+ownNation->pref_spy/5) / 100 )		// 10% to 30%
+	if( ownNation->total_spy_count >= ownNation->ai_max_spy_count() )
 		return 0;
 
 	if( !ownNation->ai_should_spend(ownNation->pref_spy/2) )		// 0 to 50

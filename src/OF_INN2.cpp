@@ -105,6 +105,9 @@ int FirmInn::think_hire_spy()
 	if( !ownNation->ai_should_spend(ownNation->pref_spy/2) )
 		return 0;
 
+	if( ownNation->total_spy_count >= ownNation->ai_max_spy_count() )
+		return 0;
+
 	//--------------------------------------------//
 
 	InnUnit* innUnit = inn_unit_array;

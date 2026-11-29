@@ -1362,6 +1362,8 @@ int Spy::assassinate(int targetUnitRecno, int remoteAction)
 
 	int rc;
 	int trueNationRecno = true_nation_recno;		// need to save it first as the spy may be killed later
+	int targetNationRecno = targetUnit->nation_recno;
+	int targetRankId = targetUnit->rank_id;
 
 	if( attackRating >= defenseRating )
 	{
@@ -1406,6 +1408,11 @@ int Spy::assassinate(int targetUnitRecno, int remoteAction)
 
 		rc = ASSASSINATE_FAIL;
 	}
+
+	//--- assassinating (or trying to) a commander of a treaty partner voids the treaty ---//
+
+	if( !nation_array.is_deleted(trueNationRecno) && targetNationRecno && targetNationRecno != trueNationRecno )
+		nation_array[trueNationRecno]->punish_assassination(targetNationRecno, targetRankId, rc != ASSASSINATE_FAIL);
 
 	//--- if this firm is the selected firm and the spy is the player's spy ---//
 

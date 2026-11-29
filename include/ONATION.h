@@ -596,6 +596,8 @@ public:
 	int			think_propose_offensive_pact();
 
 	int			ai_treaty_years(int withNationRecno);
+	int			ai_max_spy_count();
+	int			ai_should_spy_on(int nationRecno);
 	int			defensive_allies_military(int nationRecno);
 
 	int			ai_process_talk_msg(ActionNode* actionNode);

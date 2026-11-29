@@ -99,6 +99,11 @@ enum { BREACH_END_TREATY=1,			// ended a running treaty early
 		 BREACH_ATTACK,					// attacked a nation it has a running treaty or pact with
 		 BREACH_REFUSE_CALL,				// refused to help a defensive ally
 		 BREACH_SEPARATE_PEACE,			// made peace with the target of an offensive pact
+		 BREACH_ASSASSINATION,			// a spy assassinated (or tried to) a commander of the treaty partner
+	  };
+
+enum { ASSASSINATION_COMPENSATION_GENERAL = 2000,		// paid to a treaty partner whose general our spy killed
+		 ASSASSINATION_COMPENSATION_KING    = 5000,
 	  };
 
 //----- Define struct NationRelation -------//
@@ -461,6 +466,7 @@ public:
 	void		start_war_by_aggressor(int aggressorNationRecno);
 	void		call_allies_to_arms(int aggressorNationRecno);
 	void		join_war_against(int targetNationRecno, int defensiveHelp=0);
+	void		punish_assassination(int victimNationRecno, int targetRankId, int succeeded);
 
 	void		surrender(int toNationRecno);
 	void		defeated();

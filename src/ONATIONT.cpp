@@ -396,3 +396,61 @@ void NationBase::join_war_against(int targetNationRecno, int defensiveHelp)
 	talk_res.send_talk_msg( &declareWarMsg, COMMAND_AUTO );
 }
 //------- End of function NationBase::join_war_against -------//
+
+
+//------- Begin of function NationBase::punish_assassination -------//
+//
+// One of our spies assassinated (or was caught trying to assassinate) a
+// commander of a kingdom we have a treaty with. The treaty is void, it
+// counts as a breach, and for a killed commander we pay compensation.
+//
+// <int> victimNationRecno - the treaty partner
+// <int> targetRankId      - RANK_GENERAL or RANK_KING
+// <int> succeeded         - whether the commander was killed
+//
+void NationBase::punish_assassination(int victimNationRecno, int targetRankId, int succeeded)
+{
+	if( nation_array.is_deleted(victimNationRecno) || !has_treaty_with(victimNationRecno) )
+		return;
+
+	Nation* victimNation = nation_array[victimNationRecno];
+
+	//------- pay compensation for a killed commander -------//
+
+	int compensation = 0;
+
+	if( succeeded )
+	{
+		compensation = targetRankId == RANK_KING ? ASSASSINATION_COMPENSATION_KING : ASSASSINATION_COMPENSATION_GENERAL;
+
+		if( compensation > cash )		// pay what we have
+			compensation = cash > 0 ? (int) cash : 0;
+
+		if( compensation > 0 )
+		{
+			add_expense( EXPENSE_TRIBUTE, (float) compensation );
+			victimNation->add_income( INCOME_TRIBUTE, (float) compensation );
+		}
+	}
+
+	AI_LOG(nation_recno, "ASSASSINATION", "victim=N%d rank=%d killed=%d compensation=%d",
+		victimNationRecno, targetRankId, succeeded, compensation);
+
+	//------- news for the player -------//
+
+	if( nation_recno == nation_array.player_recno || victimNationRecno == nation_array.player_recno )
+	{
+		news_array.assassination_treaty_breach( nation_recno == nation_array.player_recno ? victimNationRecno : nation_recno,
+			nation_recno == nation_array.player_recno, succeeded, compensation );
+	}
+
+	//------- the treaty is void -------//
+
+	breach_treaty(victimNationRecno, BREACH_ASSASSINATION);
+
+	end_offensive_pact(victimNationRecno);
+
+	if( get_relation_status(victimNationRecno) >= NATION_FRIENDLY )
+		end_treaty(victimNationRecno, NATION_NEUTRAL, 0);		// 0 - the breach has been counted already
+}
+//------- End of function NationBase::punish_assassination -------//

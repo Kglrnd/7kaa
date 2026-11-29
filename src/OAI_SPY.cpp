@@ -38,6 +38,47 @@ void Nation::think_spy()
 //---------- End of function Nation::think_spy --------//
 
 
+//--------- Begin of function Nation::ai_max_spy_count --------//
+//
+// The number of spies the AI keeps: 10% to 30% of the population, but
+// never more than 8 to 28 spies, however large the kingdom is.
+//
+int Nation::ai_max_spy_count()
+{
+	return MIN( total_population * (10+pref_spy/5) / 100, 8 + pref_spy/5 );
+}
+//---------- End of function Nation::ai_max_spy_count --------//
+
+
+//--------- Begin of function Nation::ai_should_spy_on --------//
+//
+// Whether we use spies against the given nation (0 - independent towns).
+// Never against treaty partners: assassinations there void the treaty
+// and cost compensation, and spying on a partner ruins trust.
+//
+int Nation::ai_should_spy_on(int nationRecno)
+{
+	if( nationRecno == 0 )
+		return 1;
+
+	if( nationRecno == nation_recno || nation_array.is_deleted(nationRecno) )
+		return 0;
+
+	if( has_treaty_with(nationRecno) )
+		return 0;
+
+	NationRelation* nationRelation = get_relation(nationRecno);
+
+	if( nationRelation->status == NATION_HOSTILE || nationRelation->ai_secret_attack )
+		return 1;
+
+	//--- tense or neutral: only against nations we don't like (spy-minded rulers are less picky) ---//
+
+	return nationRelation->ai_relation_level < 40 + pref_spy/5;
+}
+//---------- End of function Nation::ai_should_spy_on --------//
+
+
 //--------- Begin of function Nation::ai_assign_spy_to_town --------//
 //
 // Think about sending spies to the specific town.
@@ -122,16 +163,18 @@ int Nation::ai_assign_spy(int targetXLoc, int targetYLoc, int spyRaceId, int mob
 	if( spyPtr )
 		unitRecno = spyPtr->mobilize_spy();
 
-	//--- if not successful, then try to hire one ---//
+	//--- if not successful, then try to hire one (but don't keep more spies than our limit) ---//
 
-	if( !unitRecno )
+	int mayGetNewSpy = total_spy_count < ai_max_spy_count();
+
+	if( !unitRecno && mayGetNewSpy )
 		unitRecno = hire_unit(SKILL_SPYING, spyRaceId, targetXLoc, targetYLoc);
 
 	//--- if cannot hire one, try to train one ----//
 
 	int trainTownRecno=0;
 
-	if( !unitRecno )
+	if( !unitRecno && mayGetNewSpy )
 		unitRecno = train_unit(SKILL_SPYING, spyRaceId, targetXLoc, targetYLoc, trainTownRecno);
 
 	if( !unitRecno )
@@ -370,6 +413,9 @@ int Nation::think_assign_spy_target_camp(int raceId, int regionId)
 		if( firmPtr->nation_recno == nation_recno )		// don't assign to own firm
 			continue;
 
+		if( !ai_should_spy_on(firmPtr->nation_recno) )
+			continue;
+
 		if( firmPtr->region_id != regionId )
 			continue;
 
@@ -424,6 +470,9 @@ int Nation::think_assign_spy_target_town(int raceId, int regionId)
 		townPtr = town_array[townRecno];
 
 		if( townPtr->nation_recno == nation_recno )		// don't assign to own firm
+			continue;
+
+		if( !ai_should_spy_on(townPtr->nation_recno) )
 			continue;
 
 		if( townPtr->region_id != regionId )

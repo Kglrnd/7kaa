@@ -55,6 +55,7 @@ ev == "TREATY_EXPIRED" { expired++ }
 ev == "PACT"           { pacts++ }
 ev == "PACT_END"       { pact_ends++ }
 ev == "BREACH"         { breach[kv["type"]]++; breaches++ }
+ev == "ASSASSINATION"  { assassinations++; if( kv["killed"] == 1 ) assassinations_killed++; compensation += kv["compensation"] }
 ev == "DEMOLISH"       { demolish[kv["firm"] " " kv["reason"]]++; demolished++ }
 
 ev == "GAME_END" {
@@ -93,10 +94,12 @@ END {
 	for( t in treaty ) printf "    %-28s %s\n", t, per(treaty[t])
 	printf "  treaties expired      %s\n", per(expired)
 	printf "  offensive pacts       %s   (ended %s)\n", per(pacts), per(pact_ends)
-	printf "  breaches              %s   (1 end early, 2 attack, 3 refuse call, 4 separate peace:", per(breaches)
+	printf "  breaches              %s   (1 end early, 2 attack, 3 refuse call, 4 separate peace, 5 assassination:", per(breaches)
 	for( b in breach ) printf " %s=%s", b, per(breach[b])
 	print ")"
 	print ""
+
+	printf "Assassinations of treaty partners: %s   (killed %s, compensation paid %s)\n\n", per(assassinations), per(assassinations_killed), per(compensation)
 
 	printf "Buildings demolished by the AI (per game) %s\n", per(demolished)
 	for( d in demolish ) printf "  %-28s %s\n", d, per(demolish[d])

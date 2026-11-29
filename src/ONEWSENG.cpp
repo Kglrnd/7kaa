@@ -89,6 +89,7 @@ static NewsInfo news_info_array[] =
 	{ &News::multi_save_game, 1 },
 	{ &News::multi_connection_lost, 1 },
 	{ &News::treaty_expired, 1 },
+	{ &News::assassination_treaty_breach, 1 },
 };
 
 //------- Define static variables --------//
@@ -1848,6 +1849,37 @@ char* News::nation_color_str2()
 	return colorCodeStr;
 }
 //------- End of function News::nation_color_str2 -----//
+//------ Begin of function News::assassination_treaty_breach -----//
+//
+// nation_name_id1 - the other kingdom
+// short_para1     - 1 if the player's spy is the assassin, 0 if the player is the victim
+// short_para2     - 1 if the commander was killed, 0 if the spy was caught trying
+// short_para3     - compensation paid
+//
+void News::assassination_treaty_breach()
+{
+	if( short_para1 )
+	{
+		if( short_para2 )
+			// TRANSLATORS: Your spy has killed a commander of your treaty partner <King>'s Kingdom<Color>. You pay $<amount> in compensation and the treaty is void.
+			snprintf(str, MAX_STR_LEN+1, _("Your spy has killed a commander of your treaty partner %s's Kingdom%s. You pay $%d in compensation and the treaty is void."), king_name1(), nation_color_str1(), short_para3);
+		else
+			// TRANSLATORS: Your spy was caught trying to kill a commander of your treaty partner <King>'s Kingdom<Color>. The treaty is void.
+			snprintf(str, MAX_STR_LEN+1, _("Your spy was caught trying to kill a commander of your treaty partner %s's Kingdom%s. The treaty is void."), king_name1(), nation_color_str1());
+	}
+	else
+	{
+		if( short_para2 )
+			// TRANSLATORS: A spy of your treaty partner <King>'s Kingdom<Color> has killed one of your commanders. It pays you $<amount> in compensation and the treaty is void.
+			snprintf(str, MAX_STR_LEN+1, _("A spy of your treaty partner %s's Kingdom%s has killed one of your commanders. It pays you $%d in compensation and the treaty is void."), king_name1(), nation_color_str1(), short_para3);
+		else
+			// TRANSLATORS: A spy of your treaty partner <King>'s Kingdom<Color> was caught trying to kill one of your commanders. The treaty is void.
+			snprintf(str, MAX_STR_LEN+1, _("A spy of your treaty partner %s's Kingdom%s was caught trying to kill one of your commanders. The treaty is void."), king_name1(), nation_color_str1());
+	}
+}
+//------- End of function News::assassination_treaty_breach -----//
+
+
 //------ Begin of function News::treaty_expired -----//
 //
 // nation_name_id1 - the nation the player had the treaty with
