@@ -36,6 +36,7 @@ CmdLine::CmdLine()
 	rnd = 0;
 	max_years = 0;
 	ai_log_path = NULL;
+	balance_path = NULL;
 	demo_nation_count = 0;
 	duel_race[0] = duel_race[1] = 0;
 	duel_count = 0;
@@ -91,6 +92,8 @@ static int set_startup_mode(StartupMode mode)
 // -duel <raceA>,<raceB>,<count>,<combat level>
 //   Fight two armies of soldiers of the two races (race ids 1-10) without
 //   anything else, log the result with -ailog and quit (for balancing)
+// -balance <file>
+//   Read the race balance values from <file> instead of balance.txt
 // -cfg <name>=<value>
 //   Set an option of config.txt, overriding the file
 // -aggr <n>
@@ -112,6 +115,7 @@ int CmdLine::init(int argc, char **argv)
 	const char *cfgOption = "-cfg";
 	const char *aggrOption = "-aggr";
 	const char *duelOption = "-duel";
+	const char *balanceOption = "-balance";
 
 	//--- find -demo -noif first, so errors in any option never open a dialog without display ---//
 
@@ -210,6 +214,12 @@ int CmdLine::init(int argc, char **argv)
 			}
 			if( !set_startup_mode(STARTUP_DUEL) )
 				return 0;
+		}
+		else if( !strcmp(argv[i], balanceOption) )
+		{
+			if( !have_arg(i, argc, balanceOption) )
+				return 0;
+			balance_path = argv[++i];
 		}
 		else if( !strcmp(argv[i], cfgOption) )
 		{

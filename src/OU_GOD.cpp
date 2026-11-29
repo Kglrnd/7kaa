@@ -22,6 +22,10 @@
 //Description: God Unit
 
 #include <OSYS.h>
+#include <ONATION.h>
+#include <OWORLD.h>
+#include <OEFFECT.h>
+#include <OBALANCE.h>
 #include <OGAME.h>
 #include <OBUTT3D.h>
 #include <OGODRES.h>
@@ -100,9 +104,69 @@ void UnitGod::pre_process()
 	hit_points = (short) firmBase->pray_points;
 
 	if( hit_points == 0 )
+	{
 		set_die();
+		return;
+	}
+
+	//------- the Phoenix burns enemies below it -------//
+
+	if( god_id == GOD_GREEK && balance.phoenix_fire_damage > 0 && is_visible() &&
+		 sys.frame_count % balance.phoenix_fire_interval == sprite_recno % balance.phoenix_fire_interval )
+	{
+		phoenix_fire();
+	}
 }
 //-------- End of function UnitGod::pre_process -------//
+
+
+//--------- Begin of function UnitGod::phoenix_fire --------//
+//
+// The Phoenix burns the units of kingdoms we are at war with, and
+// monsters, within balance.phoenix_fire_radius around it.
+//
+void UnitGod::phoenix_fire()
+{
+	int radius = balance.phoenix_fire_radius;
+	int xLoc1 = MAX(0, next_x_loc()-radius), xLoc2 = MIN(MAX_WORLD_X_LOC-1, next_x_loc()+radius);
+	int yLoc1 = MAX(0, next_y_loc()-radius), yLoc2 = MIN(MAX_WORLD_Y_LOC-1, next_y_loc()+radius);
+
+	for( int yLoc=yLoc1 ; yLoc<=yLoc2 ; yLoc++ )
+	{
+		for( int xLoc=xLoc1 ; xLoc<=xLoc2 ; xLoc++ )
+		{
+			Location* locPtr = world.get_loc(xLoc, yLoc);
+
+			if( !locPtr->has_unit(UNIT_LAND) )
+				continue;
+
+			int   targetRecno = locPtr->unit_recno(UNIT_LAND);
+			Unit* targetUnit  = unit_array[targetRecno];
+
+			if( targetUnit->hit_points <= 0 || targetUnit->cur_action == SPRITE_DIE )
+				continue;
+
+			int targetNationRecno = targetUnit->nation_recno;
+
+			if( targetNationRecno == nation_recno )
+				continue;
+
+			if( targetNationRecno )
+			{
+				if( nation_array[nation_recno]->get_relation_status(targetNationRecno) != NATION_HOSTILE )
+					continue;
+			}
+			else if( unit_res[targetUnit->unit_id]->unit_class != UNIT_CLASS_MONSTER )		// independent people are spared
+				continue;
+
+			hit_target(this, targetUnit, (float) balance.phoenix_fire_damage / ATTACK_SLOW_DOWN, nation_recno);
+
+			if( !unit_array.is_deleted(targetRecno) && targetUnit->is_visible() )
+				Effect::create(43, targetUnit->cur_x, targetUnit->cur_y, SPRITE_IDLE, 0, 2, 0);		// 43 - fire spark effect
+		}
+	}
+}
+//---------- End of function UnitGod::phoenix_fire ----------//
 
 
 //--------- Begin of function UnitGod::process_attack --------//
@@ -570,7 +634,9 @@ void UnitGod::persian_cast_power(int unitRecno, int divider)
 
 	if( unitPtr->nation_recno == nation_recno && unitPtr->race_id > 0 )
 	{
-		float changePoints = (float) unitPtr->max_hit_points / (6+misc.random(4));	 // divided by (6 to 9)
+		float changePoints = balance.persian_heal_pct != Balance::CLASSIC ?
+									(float) unitPtr->max_hit_points * balance.persian_heal_pct / 100 :
+									(float) unitPtr->max_hit_points / (6+misc.random(4));		// divided by (6 to 9)
 
 		changePoints = MAX( changePoints, 10 );
 
@@ -633,7 +699,9 @@ void UnitGod::persian_cast_power(Worker* workerPtr, int nationRecno, int divider
 
 	if( nationRecno == nation_recno && workerPtr->race_id > 0 )
 	{
-		int changePoints = workerPtr->max_hit_points() / (4+misc.random(4));	 // divided by (4 to 7)
+		int changePoints = balance.persian_heal_pct != Balance::CLASSIC ?
+								 workerPtr->max_hit_points() * balance.persian_heal_pct / 100 :
+								 workerPtr->max_hit_points() / (4+misc.random(4));		// divided by (4 to 7)
 
 		changePoints = MAX( changePoints, 10 );
 

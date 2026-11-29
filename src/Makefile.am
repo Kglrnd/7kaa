@@ -36,6 +36,7 @@ bin_PROGRAMS = 7kaa
 	OAI_TRAD.cpp \
 	OAI_UNIT.cpp \
 	OANLINE.cpp \
+	OBALANCE.cpp \
 	OBATTLE.cpp \
 	OBATTLED.cpp \
 	OBLOB.cpp \

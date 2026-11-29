@@ -55,6 +55,8 @@ void UnitRes::init()
 {
 	deinit();
 
+	balance_applied = 0;
+
 	//----- open unit bitmap resource file -------//
 
 	String str;

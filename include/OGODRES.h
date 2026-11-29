@@ -100,6 +100,7 @@ public:
 class GodRes
 {
 public:
+	char			balance_applied;		// whether balance.txt has been applied to the loaded data
 	char        init_flag;
 
 	short       god_count;

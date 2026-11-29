@@ -56,6 +56,7 @@ public:
 	bool is_in_build_menu();
 
 	void cast_power(int castXLoc, int castYLoc);
+	void phoenix_fire();
 
 	//-------------- multiplayer checking codes ---------------//
 	virtual	uint8_t crc8();

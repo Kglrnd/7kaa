@@ -340,6 +340,7 @@ public:
 	char           init_flag;
 	int            unit_info_count;
 	int            attack_info_count;
+	char           balance_applied;		// whether balance.txt has been applied to the loaded data
 
 	UnitInfo*      unit_info_array;
 	AttackInfo*    attack_info_array;

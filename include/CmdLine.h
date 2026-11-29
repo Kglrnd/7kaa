@@ -41,6 +41,7 @@ struct CmdLine
 	int		rnd;
 	int		max_years;	// end a -demo game after this many years (0 = no limit)
 	const char	*ai_log_path;
+	const char	*balance_path;	// balance file, default balance.txt in the game data directory
 	int		demo_aggressiveness;	// AI aggressiveness in a -demo game (0 = keep setting)
 	int		duel_race[2];		// -duel: race ids of the two armies
 	int		duel_count;			// -duel: soldiers per army

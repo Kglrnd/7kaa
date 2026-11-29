@@ -22,6 +22,7 @@
 //Description : Main Game Object
 
 #include <ALL.h>
+#include <OBALANCE.h>
 #include <COLCODE.h>
 #include <OSYS.h>
 #include <OVGA.h>
@@ -140,6 +141,7 @@ int Game::init(int loadGameCall)
 
 	raw_res.init();
 	race_res.init();
+	balance.apply();		// race balance from balance.txt, after unit, god and race data have been loaded
 	firm_res.init();
 	// ##### begin Gilbert 2/10 #######//
 	firm_die_res.init();

@@ -53,6 +53,8 @@ void GodRes::init()
 {
 	deinit();
 
+	balance_applied = 0;
+
 	//------- load database information --------//
 
 	load_god_info();

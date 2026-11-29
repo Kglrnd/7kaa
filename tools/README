@@ -70,3 +70,9 @@ duel-matrix.sh fights every pair of races on both sides of several maps
 and combat levels and prints the win rates:
 
   tools/duel-matrix.sh -n 10 -c 20 -l "20 50 80 100"
+
+The race balance itself is in data/balance.txt (attack, armor and hit
+points of the soldiers, Persian god, Phoenix). Try other values with
+-balance <file>, e.g.
+
+  tools/duel-matrix.sh -a "-balance /path/to/my-balance.txt"

@@ -22,6 +22,7 @@
 //Description : Ambition Entry Program
 
 #include <ALL.h>
+#include <OBALANCE.h>
 #include <version.h>
 
 #ifdef ENABLE_INTRO_VIDEO
@@ -357,6 +358,14 @@ int main(int argc, char **argv)
 	if( !sys.init() )
 	{
 		vga.save_status_report();
+		return 1;
+	}
+
+	//------- race balance values (the current directory is the game data directory now) -------//
+
+	if( !balance.load(cmd_line.balance_path ? cmd_line.balance_path : "balance.txt") && cmd_line.balance_path )
+	{
+		sys.show_error_dialog("Cannot open the balance file %s.", cmd_line.balance_path);
 		return 1;
 	}
 

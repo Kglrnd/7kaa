@@ -1,5 +1,6 @@
 resdatadir = $(pkgdatadir)
 nobase_dist_resdata_DATA = \
+	balance.txt \
 	ENCYC/FIRM/FACTORY.COL \
 	ENCYC/FIRM/FACTORY.ICN \
 	ENCYC/FIRM/FORT.COL \

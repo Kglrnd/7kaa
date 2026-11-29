@@ -1,0 +1,69 @@
+# Seven Kingdoms: Ancient Adversaries - race balance
+#
+# One "key = value" per line, '#' starts a comment. A missing key keeps
+# the classic value of the game data. An empty file is the classic game.
+#
+# Races: norman maya greek viking persian chinese japanese egyptian mughul zulu
+#
+#   <race>.attack     = attack damage of the race's soldiers in percent
+#   <race>.armor      = armor of the race's soldiers (with soldier_armor = 1)
+#   <race>.hit_points = hit points of the race's soldiers in percent
+#
+# Measure the effect with tools/duel-matrix.sh (see tools/README).
+
+#--------------------------------------------------------------------#
+# Armor
+#
+# The game data gives every race an armor value, but the classic game
+# ignores it and uses an armor of 4 for all units. With soldier_armor = 1
+# soldiers use the armor of their race (other units keep 4).
+#--------------------------------------------------------------------#
+
+soldier_armor = 1
+
+#--------------------------------------------------------------------#
+# Soldiers
+#
+# Only the outliers have been corrected, so that every race wins 35% to
+# 65% of its duels against the others (tools/duel-matrix.sh, 20 soldiers
+# per side, combat levels 20, 50, 80 and 100). Without these values and
+# with soldier_armor = 1, the duel win rates were: Viking 80%, Norman 79%,
+# Greek 72%, Japanese 69%, Maya 53%, Mughul 47%, Chinese 43%, Zulu 31%,
+# Egyptian 18%, Persian 8%. In the classic game (armor 4 for all):
+# Maya 100%, Viking 85%, ..., Persian 29%, Egyptian 25%.
+#--------------------------------------------------------------------#
+
+norman.attack   = 85
+maya.attack     = 88
+greek.attack    = 73
+viking.attack   = 88
+persian.attack  = 135
+chinese.attack  = 100
+japanese.attack = 84
+egyptian.attack = 118
+mughul.attack   = 100
+zulu.attack     = 113
+
+#--------------------------------------------------------------------#
+# Persian god, the Lord of Healing
+#
+# Classic: heals 1/9 to 1/6 of the hit points of own units in range 5
+# for 100 pray points per cast.
+#--------------------------------------------------------------------#
+
+persian_god.heal       = 30		# percent of the max. hit points
+persian_god.range      = 7
+persian_god.power_pray = 70
+
+#--------------------------------------------------------------------#
+# Greek god, the Phoenix
+#
+# Classic: can only fly around and reveal the map, and costs more pray
+# points to exist (50) than the other gods (30).
+# Now it burns the units of enemy kingdoms and monsters below it.
+#--------------------------------------------------------------------#
+
+phoenix.fire_damage   = 24		# like an attack: about 4 to 5 hit points per fire after armor
+phoenix.fire_radius   = 1		# 1 = the 3x3 locations below the Phoenix
+phoenix.fire_interval = 10		# frames between two fires (10 frames = 1 day)
+phoenix.exist_pray    = 30

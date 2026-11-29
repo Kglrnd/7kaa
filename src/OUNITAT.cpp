@@ -23,6 +23,7 @@
 //Owner		  : Alex
 
 #include <ALL.h>
+#include <OBALANCE.h>
 #include <ONEWS.h>
 #include <OWORLD.h>
 #include <ONATION.h>
@@ -105,6 +106,11 @@ int Unit::update_attack_path_dist()
 // in the attack event
 // **************************************************************************
 //
+static inline int targetUnitIsHuman(Unit* unitPtr)
+{
+	return unit_res[unitPtr->unit_id]->unit_class == UNIT_CLASS_HUMAN;
+}
+
 void Unit::hit_target(Unit* parentUnit, Unit* targetUnit, float attackDamage, short parentNationRecno)
 {
 	short	targetNationRecno = targetUnit->nation_recno;
@@ -151,8 +157,15 @@ void Unit::hit_target(Unit* parentUnit, Unit* targetUnit, float attackDamage, sh
 		if(!debug_sim_game_type)
 		{
 #endif
-			if( attackDamage >= COMPARE_POINT )
-				targetUnit->hit_points -= attackDamage - DEFAULT_ARMOR_OVER_ATTACK_SLOW_DOWN;
+			//--- soldiers use the armor of their race (balance.txt), all other units the default armor ---//
+
+			float armorOverSlowDown = DEFAULT_ARMOR_OVER_ATTACK_SLOW_DOWN;
+
+			if( balance.soldier_armor && targetUnit->race_id && targetUnitIsHuman(targetUnit) )
+				armorOverSlowDown = (float) unit_res[targetUnit->unit_id]->armor / ATTACK_SLOW_DOWN;
+
+			if( attackDamage >= armorOverSlowDown + ONE_OVER_ATTACK_SLOW_DOWN )
+				targetUnit->hit_points -= attackDamage - armorOverSlowDown;
 			else
 				targetUnit->hit_points -= MIN(attackDamage,ONE_OVER_ATTACK_SLOW_DOWN);  // in case attackDamage = 0, no hit_point is reduced
 #ifdef DEBUG
