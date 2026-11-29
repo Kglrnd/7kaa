@@ -1091,6 +1091,11 @@ int Nation::think_request_surrender()
 				continue;
 		}
 
+		//--- its debts become ours: we must be able to pay them besides the price ---//
+
+		if( nationPtr->cash < 0 && cash - offerAmount + nationPtr->cash < fixed_expense_365days() )
+			continue;
+
 		//-------------------------------------------//
 
 		if( !should_diplomacy_retry(TALK_REQUEST_SURRENDER, nationRecno) )

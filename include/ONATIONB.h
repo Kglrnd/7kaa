@@ -468,7 +468,7 @@ public:
 	void		join_war_against(int targetNationRecno, int defensiveHelp=0);
 	void		punish_assassination(int victimNationRecno, int targetRankId, int succeeded);
 
-	void		surrender(int toNationRecno);
+	void		surrender(int toNationRecno, int isPurchase=0);
 	void		defeated();
 	void		check_win();
 	void		check_lose();

@@ -211,6 +211,24 @@ void NewsArray::assassination_treaty_breach(int nationRecno, int playerIsAssassi
 //------- End of function NewsArray::assassination_treaty_breach -----//
 
 
+//------ Begin of function NewsArray::surrender_finances -----//
+//
+// <int> nationRecno - the kingdom that has surrendered to the player
+// <int> cashAmount  - the amount taken over, negative for debts
+//
+void NewsArray::surrender_finances(int nationRecno, int cashAmount)
+{
+	News* newsPtr = add_news( NEWS_SURRENDER_FINANCES, NEWS_NORMAL, nationRecno, 0, 1 );		// 1-force add, the nation is about to be deleted
+
+	if( newsPtr )
+	{
+		newsPtr->short_para1 = (short) (cashAmount & 0xFFFF);
+		newsPtr->short_para2 = (short) (cashAmount >> 16);
+	}
+}
+//------- End of function NewsArray::surrender_finances -----//
+
+
 //------ Begin of function NewsArray::treaty_expired -----//
 //
 // <int> nationRecno  - the nation the player had the treaty with

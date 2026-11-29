@@ -302,7 +302,7 @@ void TalkRes::process_accepted_reply(TalkMsg *talkMsg)
 			toNation->add_income(INCOME_TRIBUTE, offeredAmt);
 			fromNation->add_expense(EXPENSE_TRIBUTE, offeredAmt);
 
-			toNation->surrender(talkMsg->from_nation_recno);
+			toNation->surrender(talkMsg->from_nation_recno, 1);		// 1-the throne has been bought
 			break;
 		}
 

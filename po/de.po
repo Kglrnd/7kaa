@@ -10676,3 +10676,11 @@ msgstr "Ein Spion Ihres Vertragspartners, des Königreichs %s%s, hat einen Ihrer 
 #, c-format
 msgid "A spy of your treaty partner %s's Kingdom%s was caught trying to kill one of your commanders. The treaty is void."
 msgstr "Ein Spion Ihres Vertragspartners, des Königreichs %s%s, wurde bei einem Mordversuch an einem Ihrer Befehlshaber gefasst. Der Vertrag ist aufgehoben."
+
+#, c-format
+msgid "You take over $%d of debts from %s's Kingdom%s."
+msgstr "Sie übernehmen $%d Schulden vom Königreich %s%s."
+
+#, c-format
+msgid "You take over the treasury of $%d of %s's Kingdom%s."
+msgstr "Sie übernehmen die Staatskasse von $%d des Königreichs %s%s."

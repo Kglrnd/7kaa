@@ -1829,11 +1829,39 @@ int NationBase::has_people()
 // <int> toNationRecno - the recno of the nation this nation
 //								 surrenders to.
 //
-void NationBase::surrender(int toNationRecno)
+// <int> toNationRecno - the nation that takes over this nation
+// [int] isPurchase    - 1 if the nation has bought our throne (default: 0)
+//
+// The nation that takes over this one also takes over its debts. When
+// we surrender freely, it also gets our treasury; when it has bought the
+// throne, the treasury (with the price paid) goes with the king.
+//
+void NationBase::surrender(int toNationRecno, int isPurchase)
 {
-	AI_LOG(nation_recno, "SURRENDER", "to=N%d", toNationRecno);
+	AI_LOG(nation_recno, "SURRENDER", "to=N%d purchase=%d cash=%.0f", toNationRecno, isPurchase, cash);
 
 	news_array.nation_surrender(nation_recno, toNationRecno);
+
+	//------- debts and treasury go to the new ruler -------//
+
+	Nation* toNation = nation_array[toNationRecno];
+	int     takenOverCash = 0;
+
+	if( cash < 0 )
+	{
+		takenOverCash = (int) cash;
+		toNation->add_expense( EXPENSE_TRIBUTE, -cash );
+	}
+	else if( !isPurchase && cash > 0 )
+	{
+		takenOverCash = (int) cash;
+		toNation->add_income( INCOME_TRIBUTE, cash );
+	}
+
+	cash = 0;
+
+	if( takenOverCash && toNationRecno == nation_array.player_recno )
+		news_array.surrender_finances( nation_recno, takenOverCash );
 
 	//---- the king demote himself to General first ----//
 

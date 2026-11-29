@@ -90,6 +90,7 @@ static NewsInfo news_info_array[] =
 	{ &News::multi_connection_lost, 1 },
 	{ &News::treaty_expired, 1 },
 	{ &News::assassination_treaty_breach, 1 },
+	{ &News::surrender_finances, 1 },
 };
 
 //------- Define static variables --------//
@@ -1878,6 +1879,25 @@ void News::assassination_treaty_breach()
 	}
 }
 //------- End of function News::assassination_treaty_breach -----//
+
+
+//------ Begin of function News::surrender_finances -----//
+//
+// nation_name_id1 - the kingdom that has surrendered to the player
+// short_para1/2   - the amount taken over (low and high 16 bits), negative for debts
+//
+void News::surrender_finances()
+{
+	int amount = (int) ((unsigned short) short_para1 | ((int) short_para2 << 16));
+
+	if( amount < 0 )
+		// TRANSLATORS: You take over $<amount> of debts from <King>'s Kingdom<Color>.
+		snprintf(str, MAX_STR_LEN+1, _("You take over $%d of debts from %s's Kingdom%s."), -amount, king_name1(), nation_color_str1());
+	else
+		// TRANSLATORS: You take over the treasury of $<amount> of <King>'s Kingdom<Color>.
+		snprintf(str, MAX_STR_LEN+1, _("You take over the treasury of $%d of %s's Kingdom%s."), amount, king_name1(), nation_color_str1());
+}
+//------- End of function News::surrender_finances -----//
 
 
 //------ Begin of function News::treaty_expired -----//

@@ -92,6 +92,7 @@ enum { NEWS_DIPLOMACY=1,
 		 NEWS_MULTI_CONNECTION_LOST,
 		 NEWS_TREATY_EXPIRED,
 		 NEWS_ASSASSINATION_TREATY_BREACH,
+		 NEWS_SURRENDER_FINANCES,
 	  };
 
 //------- Define struct News ---------//
@@ -181,6 +182,7 @@ public:
 	void  multi_connection_lost();
 	void  treaty_expired();
 	void  assassination_treaty_breach();
+	void  surrender_finances();
 };
 #pragma pack()
 
@@ -261,6 +263,7 @@ public:
 	void  multi_connection_lost(int nationRecno);
 	void  treaty_expired(int nationRecno, int treatyStatus);
 	void  assassination_treaty_breach(int nationRecno, int playerIsAssassin, int succeeded, int compensation);
+	void  surrender_finances(int nationRecno, int cashAmount);
 
 	//--------------------------------------------//
 
