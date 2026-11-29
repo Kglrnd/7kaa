@@ -603,6 +603,12 @@ void Rebel::think_new_action()
 	if(unit_array.is_deleted(leader_unit_recno))
 		return;
 
+	//--- the leader is not on the map (e.g. in a ship), its location is -1. Classic: the thinking
+	//    below read before the map and could crash in locate_space(). Think again when it is back. ---//
+
+	if( !unit_array[leader_unit_recno]->is_visible() )
+		return;
+
 	int rc;
 
 	switch( misc.random(4) )
