@@ -22,6 +22,7 @@
 //Description: AI - attacking
 
 #include <stdlib.h>
+#include <ConfigAdv.h>
 #include <AiLog.h>
 #include <ALL.h>
 #include <OUNIT.h>
@@ -887,21 +888,42 @@ int Nation::think_secret_attack()
 
 		//------- if aggressiveness config is medium or high ----// 
 
-		if( !nationPtr->is_ai() )		// more aggressive towards human players
+		if( config_adv.ai_human_bias )
 		{
-			switch( config.ai_aggressiveness )
+			if( !nationPtr->is_ai() )		// more aggressive towards human players
 			{
-				case OPTION_MODERATE:
-					curRating += 100;
-					break;
+				switch( config.ai_aggressiveness )
+				{
+					case OPTION_MODERATE:
+						curRating += 100;
+						break;
 
-				case OPTION_HIGH:
-					curRating += 300;
-					break;
+					case OPTION_HIGH:
+						curRating += 300;
+						break;
 
-				case OPTION_VERY_HIGH:
-					curRating += 500;
-					break;
+					case OPTION_VERY_HIGH:
+						curRating += 500;
+						break;
+				}
+			}
+		}
+		else
+		{
+			//--- aggressiveness: how willing we are to attack anyone ---//
+
+			static const int aggressivenessBonus[] = { 0, -50, 0, 50, 100 };		// none, low, moderate, high, very high
+
+			curRating += aggressivenessBonus[config.ai_aggressiveness];
+
+			//--- balance of power: the leading kingdom is a natural target when it is ahead of us ---//
+
+			if( i == nation_array.max_overall_nation_recno )
+			{
+				int leadRating = nationPtr->overall_rank_rating() - overall_rank_rating();
+
+				if( leadRating > 0 )
+					curRating += leadRating * (50+pref_military_courage/2) / 100;
 			}
 		}
 

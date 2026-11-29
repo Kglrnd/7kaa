@@ -36,6 +36,7 @@ CmdLine::CmdLine()
 	max_years = 0;
 	ai_log_path = NULL;
 	demo_nation_count = 0;
+	demo_aggressiveness = 0;
 	game_speed = -1;
 	startup_mode = STARTUP_NORMAL;
 	join_host = NULL;
@@ -83,6 +84,10 @@ static int set_startup_mode(StartupMode mode)
 //   End a -demo game after <n> game years
 // -nations <n>
 //   Number of AI kingdoms in a -demo game (2 to 7)
+// -cfg <name>=<value>
+//   Set an option of config.txt, overriding the file
+// -aggr <n>
+//   AI aggressiveness in a -demo game: 1 low, 2 moderate, 3 high, 4 very high
 int CmdLine::init(int argc, char **argv)
 {
 	const char *lobbyJoinOption = "-join";
@@ -97,6 +102,24 @@ int CmdLine::init(int argc, char **argv)
 	const char *aiLogOption = "-ailog";
 	const char *yearsOption = "-years";
 	const char *nationsOption = "-nations";
+	const char *cfgOption = "-cfg";
+	const char *aggrOption = "-aggr";
+
+	//--- find -demo -noif first, so errors in any option never open a dialog without display ---//
+
+	int hasDemo = 0, hasNoIf = 0;
+	for( int i = 1; i < argc; i++ )
+	{
+		if( !strcmp(argv[i], demoOption) )
+			hasDemo = 1;
+		else if( !strcmp(argv[i], noIfOption) )
+			hasNoIf = 1;
+	}
+	if( hasDemo && hasNoIf )
+	{
+		enable_audio = 0;
+		enable_if = 0;
+	}
 	for( int i = 1; i < argc; i++ )
 	{
 		if( !strcmp(argv[i], lobbyJoinOption) )
@@ -165,6 +188,34 @@ int CmdLine::init(int argc, char **argv)
 			if( !have_arg(i, argc, yearsOption) )
 				return 0;
 			max_years = atoi(argv[++i]);
+		}
+		else if( !strcmp(argv[i], cfgOption) )
+		{
+			if( !have_arg(i, argc, cfgOption) )
+				return 0;
+			char setting[200];
+			strncpy(setting, argv[++i], sizeof(setting)-1);
+			setting[sizeof(setting)-1] = 0;
+			char *value = strchr(setting, '=');
+			if( value )
+				*value++ = 0;
+			if( !value || !config_adv.set(setting, value) )
+			{
+				sys.show_error_dialog(_("Invalid setting for %s: %s"), cfgOption, argv[i]);
+				return 0;
+			}
+		}
+		else if( !strcmp(argv[i], aggrOption) )
+		{
+			if( !have_arg(i, argc, aggrOption) )
+				return 0;
+			int aggr = atoi(argv[++i]);
+			if( aggr < OPTION_LOW || aggr > OPTION_VERY_HIGH )
+			{
+				sys.show_error_dialog(_("The option %s needs a number from 1 to 4."), aggrOption);
+				return 0;
+			}
+			demo_aggressiveness = aggr;
 		}
 		else if( !strcmp(argv[i], nationsOption) )
 		{

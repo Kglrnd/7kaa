@@ -404,9 +404,9 @@ int Nation::think_unite_against_big_enemy()
 
 	Nation* enemyNation = nation_array[enemyNationRecno];
 
-	//----- only against human players -----//
+	//----- classic: only against human players -----//
 
-	if( enemyNation->is_ai() )
+	if( config_adv.ai_human_bias && enemyNation->is_ai() )
 		return 0;
 
 	//---- find the overall rank rating of the second most powerful computer kingdom ---//
@@ -421,7 +421,7 @@ int Nation::think_unite_against_big_enemy()
 
 		nationPtr = nation_array[i];
 
-		if( !nationPtr->is_ai() )		// don't count human players
+		if( !nationPtr->is_ai() )		// don't count human players, we can only join an AI kingdom
 			continue;
 
 		if( nationPtr->overall_rank_rating() > secondBestOverall )
@@ -652,20 +652,23 @@ int Nation::think_ally_against_big_enemy()
 	if( enemyNationRecno == nation_recno )
 		return 0;
 
-	//-- if AI aggressiveness > high, only deal against the player, but not other kingdoms ---//
-
-	if( config.ai_aggressiveness >= OPTION_HIGH )
+	if( config_adv.ai_human_bias )
 	{
-		if( nation_array[enemyNationRecno]->is_ai() )
-			return 0;
-	}
+		//-- if AI aggressiveness > high, only deal against the player, but not other kingdoms ---//
 
-	//-- if AI aggressiveness is low, don't do this against the human player --//
+		if( config.ai_aggressiveness >= OPTION_HIGH )
+		{
+			if( nation_array[enemyNationRecno]->is_ai() )
+				return 0;
+		}
 
-	else if( config.ai_aggressiveness == OPTION_LOW )
-	{
-		if( !nation_array[enemyNationRecno]->is_ai() )
-			return 0;
+		//-- if AI aggressiveness is low, don't do this against the human player --//
+
+		else if( config.ai_aggressiveness == OPTION_LOW )
+		{
+			if( !nation_array[enemyNationRecno]->is_ai() )
+				return 0;
+		}
 	}
 
 	//--- increase the ai_relation_level towards other nations except the enemy so we can ally against the enemy ---//
@@ -943,9 +946,9 @@ int Nation::think_against_mine_monopoly()
 		if( nation_array.is_deleted(i) )
 			continue;
 
-		//------ only deal with human players ------//
+		//------ classic: only deal with human players ------//
 
-		if( nation_array[i]->is_ai() || i==nation_recno )
+		if( i==nation_recno || (config_adv.ai_human_bias && nation_array[i]->is_ai()) )
 			continue;
 
 		//------------------------------------------//

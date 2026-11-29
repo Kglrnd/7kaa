@@ -227,6 +227,7 @@ err_out:
 //
 void ConfigAdv::reset()
 {
+	ai_human_bias = 0;
 	firm_mobilize_civilian_aggressive = 0;
 	firm_migrate_stricter_rules = 1;
 
@@ -297,6 +298,12 @@ int ConfigAdv::set(char *name, char *value)
 		char *key;
 		if( !read_key(value, &key, &event) || !mouse.bind_key(event.type, key) )
 			return 0;
+	}
+	else if( !strcmp(name, "ai_human_bias") )
+	{
+		if( !read_bool(value, &ai_human_bias) )
+			return 0;
+		update_check_sum(name, value);
 	}
 	else if( !strcmp(name, "firm_mobilize_civilian_aggressive") )
 	{
@@ -556,9 +563,9 @@ static int read_int(char *in, int *out)
 
 static int read_bool(char *in, char *out)
 {
-	if( !strcmpi(in, "true") )
+	if( !strcmpi(in, "true") || !strcmp(in, "1") )
 		*out = 1;
-	else if( !strcmpi(in, "false") )
+	else if( !strcmpi(in, "false") || !strcmp(in, "0") )
 		*out = 0;
 	else
 		return 0;

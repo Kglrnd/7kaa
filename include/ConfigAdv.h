@@ -45,6 +45,7 @@ public:
 	uint32_t		flags;
 
 	// firm settings
+	char			ai_human_bias;			// 1 = classic AI that favours going against human kingdoms, 0 = treat all kingdoms alike
 	char			firm_mobilize_civilian_aggressive;
 	char			firm_migrate_stricter_rules;
 

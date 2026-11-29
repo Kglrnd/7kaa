@@ -22,6 +22,7 @@
 //Description : Config Object
 
 #include <OSYS.h>
+#include <CmdLine.h>
 #include <OHELP.h>
 #include <ONATION.h>
 #include <OUNITRES.h>
@@ -68,7 +69,8 @@ void Config::init()
 
 void Config::deinit()
 {
-	config.save("CONFIG.DAT");		// save the config when the game quits
+	if( cmd_line.startup_mode != STARTUP_DEMO )		// an observer game (-demo) never changes the player's settings
+		config.save("CONFIG.DAT");		// save the config when the game quits
 
 	default_game_setting();
 	default_local_game_setting();

@@ -142,6 +142,9 @@ void Battle::run(NewNationPara *mpGame, int mpPlayerCount)
 	}
 	else if( game.game_mode == GAME_DEMO )
 	{
+		if( cmd_line.demo_aggressiveness > 0 )
+			config.ai_aggressiveness = cmd_line.demo_aggressiveness;
+
 		if( cmd_line.demo_nation_count > 0 )
 			create_ai_nation(cmd_line.demo_nation_count);
 		else

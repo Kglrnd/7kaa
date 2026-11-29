@@ -1164,6 +1164,13 @@ void Sys::show_error_dialog(const char *formatStr, ...)
    vsnprintf( resultStr, RESULT_STR_LEN, formatStr, argPtr );
    va_end( argPtr );
 
+   fprintf( stderr, "%s\n", resultStr );
+
+   //--- without display (-noif) never open a dialog, it would block the program ---//
+
+   if( !cmd_line.enable_if )
+      return;
+
    deinit_directx(); // in case vga is full screen, destroy game window to ensure dialog is visible
    SDL_ShowSimpleMessageBox( SDL_MESSAGEBOX_ERROR, "Seven Kingdoms", resultStr, NULL );
 }

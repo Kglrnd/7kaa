@@ -22,6 +22,7 @@
 //Description: AI functions on sea exploration, trading
 
 #include <OTOWN.h>
+#include <ConfigAdv.h>
 #include <OREGIONS.h>
 #include <OU_MARI.h>
 #include <OUNITRES.h>
@@ -538,7 +539,7 @@ int Nation::ai_is_sea_travel_safe()
 		if( get_relation(nationRecno)->status != NATION_HOSTILE )		// only check enemies
 			continue;
 
-		if( nation_array[nationRecno]->is_ai() )		// only check human players
+		if( config_adv.ai_human_bias && nation_array[nationRecno]->is_ai() )		// classic: only check human players
 			continue;
 
 		//-- if enemy has battle ships, it is not safe for sea travel, destroy them first ---//
@@ -602,8 +603,18 @@ int Nation::max_human_battle_ship_count()
 		if( nation_array.is_deleted(i) )
 			continue;
 
-		if( nation_array[i]->is_ai() )		// only check human players
-			continue;
+		if( config_adv.ai_human_bias )
+		{
+			if( nation_array[i]->is_ai() )		// classic: only check human players
+				continue;
+		}
+		else
+		{
+			//--- check every kingdom that is not our ally ---//
+
+			if( i == nation_recno || get_relation_status(i) == NATION_ALLIANCE )
+				continue;
+		}
 
 		//-- if enemy has battle ships, it is not safe for sea travel, destroy them first ---//
 

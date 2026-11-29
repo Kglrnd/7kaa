@@ -22,6 +22,7 @@
 //Description : Firm Military Camp - AI functions
 
 #include <ONATION.h>
+#include <ConfigAdv.h>
 #include <OINFO.h>
 #include <OCONFIG.h>
 #include <OTOWN.h>
@@ -975,10 +976,10 @@ int FirmCamp::ai_capture_enemy_town(Town* targetTown, int defenseCombatLevel)
 	if( ourMilitary - enemyMilitary > 30 && ownNation->ai_should_spend(ownNation->pref_military_courage/2) )
 		useAllCamp = 1;
 
-	//---- use all camps to attack the enemy if the enemy is a human player
+	//---- use all camps to attack the enemy if the enemy is a human player (classic) or any kingdom
 
 	else if( config.ai_aggressiveness >= OPTION_MODERATE &&
-				!targetNation->is_ai() && ourMilitary > enemyMilitary )
+				(!config_adv.ai_human_bias || !targetNation->is_ai()) && ourMilitary > enemyMilitary )
 	{
 		if( config.ai_aggressiveness >= OPTION_HIGH ||
 			 ownNation->pref_peacefulness < 50 )

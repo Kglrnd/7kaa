@@ -22,6 +22,7 @@
 //Description: AI functions on diplomacy
 
 #include <OTALKRES.h>
+#include <ConfigAdv.h>
 #include <OCONFIG.h>
 #include <OTECHRES.h>
 #include <ONATION.h>
@@ -887,9 +888,9 @@ int Nation::think_demand_tribute_aid()
 			requestRating = 20 + 50 * (int)(cash / fixedExpense);
 		}
 
-		//----- if this is a human player's nation -----//
+		//----- if this is a human player's nation (classic), or any nation -----//
 
-		if( !nationPtr->is_ai() )
+		if( !config_adv.ai_human_bias || !nationPtr->is_ai() )
 		{
 			switch( config.ai_aggressiveness )
 			{

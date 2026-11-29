@@ -21,6 +21,10 @@ the AI kingdoms:
   -years <n>    end the game after <n> years (only with -demo)
   -nations <n>  number of AI kingdoms, 2 to 7 (only with -demo)
   -ailog <file> write the AI log (works in every game mode)
+  -aggr <n>     AI aggressiveness: 1 low, 2 moderate, 3 high, 4 very high
+                (only with -demo; -demo games never save the settings)
+  -cfg <name>=<value>
+                set an option of config.txt, e.g. -cfg ai_human_bias=1
 
 Leave out -noif and -speed 99 to watch the game.
 
@@ -33,3 +37,9 @@ ai-batch.sh runs many games in parallel and prints a summary made with
 ai-report.awk:
 
   tools/ai-batch.sh -n 50 -y 20 -k 7 -o ai-runs
+  tools/ai-batch.sh -n 50 -a "-aggr 3 -cfg ai_human_bias=1"
+
+config.txt option ai_human_bias (default 0): set it to 1 for the classic AI
+that singles out human kingdoms (more attacks, alliances and tribute demands
+against them, uniting against them only). With 0 all kingdoms are treated
+alike and the aggressiveness setting means general willingness to fight.
