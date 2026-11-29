@@ -286,9 +286,10 @@ void Battle::map_scan_report()
 	}
 
 	ai_log.event(0, "MAPSCAN", "map_id=%d island_size=%d largest_land=%d land_regions=%d other_kingdoms=%d "
-		"villages=%d village_pop=%d monster_lairs=%d ai_count=%d land_mass=%d village_setting=%d monster_type=%d terrain=%d",
+		"villages=%d village_pop=%d monster_lairs=%d ai_count=%d land_mass=%d village_setting=%d monster_type=%d terrain=%d raw_sites=%d random_start=%d race=%d",
 		cmd_line.rnd, region_array[regionId]->region_size, largestLand, landRegions, otherNationTowns,
 		independentTowns, independentPop, monsterLairs, config.ai_nation_count, config.land_mass,
-		config.start_up_independent_town, config.monster_type, config.terrain_set);
+		config.start_up_independent_town, config.monster_type, config.terrain_set,
+		config.start_up_raw_site, config.random_start_up, config.race_id);
 }
 //--------- End of function Battle::map_scan_report ---------//
