@@ -89,3 +89,16 @@ player starts alone on an island of at least 3000 locations with at least
 map with the same settings (number of AI kingdoms, land mass, villages,
 monsters, raw sites, terrain). One map: src/7kaa -mapscan <id> -noif
 -ailog scan.log
+
+sanitize-batch.sh
+-----------------
+
+Finds memory errors and undefined behaviour. It builds the game with
+AddressSanitizer and UndefinedBehaviorSanitizer in build-asan/ (a copy of
+the source tree, the normal build is not touched), runs headless AI games
+with it and lists every distinct finding once, for example
+
+  tools/sanitize-batch.sh -n 48 -y 40
+
+The full reports with call stacks are in sanitize-runs/report-*. Run it
+after bigger changes; it needs ./configure to have run in the source tree.

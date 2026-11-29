@@ -101,3 +101,5 @@ tools/genfont
 tools/icnpack
 /ai-runs/
 /duel-runs/
+/build-asan/
+/sanitize-runs/
