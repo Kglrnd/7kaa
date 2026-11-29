@@ -49,6 +49,7 @@ public:
 	void	run_test();
 	void	run_duel();
 	void	duel_next_day();
+	void	map_scan_report();
 
 private:
 	void 	create_ai_nation(int aiNationCount);

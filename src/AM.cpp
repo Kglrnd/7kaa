@@ -386,6 +386,14 @@ int main(int argc, char **argv)
 		battle.run_test();
 		game.deinit();
 		break;
+	case STARTUP_MAPSCAN:		// same order as a single player game: map id first, then init
+		config.help_mode = NO_HELP;
+		game.game_mode = GAME_SINGLE_PLAYER;
+		info.init_random_seed(cmd_line.rnd);
+		game.init();
+		battle.run(0);
+		game.deinit();
+		break;
 	case STARTUP_DUEL:
 		config.help_mode = NO_HELP;
 		game.init();

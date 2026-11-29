@@ -69,7 +69,9 @@ void Config::init()
 
 void Config::deinit()
 {
-	if( cmd_line.startup_mode != STARTUP_DEMO )		// an observer game (-demo) never changes the player's settings
+	if( cmd_line.startup_mode != STARTUP_DEMO &&		// observer, duel and map scan runs never change the player's settings
+		 cmd_line.startup_mode != STARTUP_DUEL &&
+		 cmd_line.startup_mode != STARTUP_MAPSCAN )
 		config.save("CONFIG.DAT");		// save the config when the game quits
 
 	default_game_setting();

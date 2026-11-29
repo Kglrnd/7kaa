@@ -31,6 +31,7 @@ enum StartupMode
 	STARTUP_TEST,
 	STARTUP_DEMO,
 	STARTUP_DUEL,
+	STARTUP_MAPSCAN,
 };
 
 struct CmdLine

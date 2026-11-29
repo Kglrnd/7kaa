@@ -76,3 +76,16 @@ points of the soldiers, Persian god, Phoenix). Try other values with
 -balance <file>, e.g.
 
   tools/duel-matrix.sh -a "-balance /path/to/my-balance.txt"
+
+Finding test maps
+-----------------
+
+  tools/map-scan.sh -n 50000 -m 3000 -v 3 -l 2
+
+creates the single player maps of map ids 1 to 50000 with the saved game
+settings (CONFIG.DAT, which is only read) and lists the ids where the
+player starts alone on an island of at least 3000 locations with at least
+3 independent villages and 2 monster lairs. The ids only give the same
+map with the same settings (number of AI kingdoms, land mass, villages,
+monsters, raw sites, terrain). One map: src/7kaa -mapscan <id> -noif
+-ailog scan.log

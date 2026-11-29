@@ -92,6 +92,10 @@ static int set_startup_mode(StartupMode mode)
 // -duel <raceA>,<raceB>,<count>,<combat level>
 //   Fight two armies of soldiers of the two races (race ids 1-10) without
 //   anything else, log the result with -ailog and quit (for balancing)
+// -mapscan <map id>
+//   Create the single player map of <map id> with the saved game settings,
+//   log where the player starts (island size, villages, monsters) with
+//   -ailog and quit
 // -balance <file>
 //   Read the race balance values from <file> instead of balance.txt
 // -cfg <name>=<value>
@@ -116,13 +120,14 @@ int CmdLine::init(int argc, char **argv)
 	const char *aggrOption = "-aggr";
 	const char *duelOption = "-duel";
 	const char *balanceOption = "-balance";
+	const char *mapScanOption = "-mapscan";
 
 	//--- find -demo -noif first, so errors in any option never open a dialog without display ---//
 
 	int hasDemo = 0, hasNoIf = 0;
 	for( int i = 1; i < argc; i++ )
 	{
-		if( !strcmp(argv[i], demoOption) || !strcmp(argv[i], duelOption) )
+		if( !strcmp(argv[i], demoOption) || !strcmp(argv[i], duelOption) || !strcmp(argv[i], mapScanOption) )
 			hasDemo = 1;
 		else if( !strcmp(argv[i], noIfOption) )
 			hasNoIf = 1;
@@ -213,6 +218,14 @@ int CmdLine::init(int argc, char **argv)
 				return 0;
 			}
 			if( !set_startup_mode(STARTUP_DUEL) )
+				return 0;
+		}
+		else if( !strcmp(argv[i], mapScanOption) )
+		{
+			if( !have_arg(i, argc, mapScanOption) )
+				return 0;
+			rnd = atoi(argv[++i]);
+			if( !set_startup_mode(STARTUP_MAPSCAN) )
 				return 0;
 		}
 		else if( !strcmp(argv[i], balanceOption) )

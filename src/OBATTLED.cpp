@@ -23,6 +23,7 @@
 // 7kaa -duel <raceA>,<raceB>,<count>,<combat level> -noif -speed 99 -ailog <file>
 
 #include <OBATTLE.h>
+#include <OMOUSECR.h>
 #include <CmdLine.h>
 #include <OCONFIG.h>
 #include <OGAME.h>
@@ -34,6 +35,10 @@
 #include <OWORLD.h>
 #include <OSYS.h>
 #include <AiLog.h>
+#include <OTOWN.h>
+#include <OFIRM.h>
+#include <OFIRMID.h>
+#include <OREGION.h>
 
 enum { DUEL_COLUMNS = 6, DUEL_GAP = 10, DUEL_MAX_DAYS = 730 };
 
@@ -210,3 +215,80 @@ void Battle::duel_next_day()
 	sys.signal_exit_flag = 1;
 }
 //--------- End of function Battle::duel_next_day ---------//
+
+
+//-------- Begin of function Battle::map_scan_report --------//
+//
+// -mapscan: log the island the player starts on: its size, other
+// kingdoms, independent villages and monster lairs on it.
+//
+void Battle::map_scan_report()
+{
+	int playerTownRecno = 0;
+
+	for( int i=town_array.size() ; i>0 ; i-- )
+	{
+		if( !town_array.is_deleted(i) && town_array[i]->nation_recno == nation_array.player_recno )
+		{
+			playerTownRecno = i;
+			break;
+		}
+	}
+
+	if( !playerTownRecno )
+	{
+		ai_log.event(0, "MAPSCAN", "map_id=%d error=no_player_town", cmd_line.rnd);
+		return;
+	}
+
+	int regionId = town_array[playerTownRecno]->region_id;
+
+	//------- towns and lairs on the player's island -------//
+
+	int otherNationTowns = 0, independentTowns = 0, independentPop = 0, monsterLairs = 0;
+
+	for( int i=town_array.size() ; i>0 ; i-- )
+	{
+		if( town_array.is_deleted(i) || town_array[i]->region_id != regionId )
+			continue;
+
+		Town* townPtr = town_array[i];
+
+		if( townPtr->nation_recno == 0 )
+		{
+			independentTowns++;
+			independentPop += townPtr->population;
+		}
+		else if( townPtr->nation_recno != nation_array.player_recno )
+			otherNationTowns++;
+	}
+
+	for( int i=firm_array.size() ; i>0 ; i-- )
+	{
+		if( !firm_array.is_deleted(i) && firm_array[i]->firm_id == FIRM_MONSTER &&
+			 firm_array[i]->region_id == regionId )
+		{
+			monsterLairs++;
+		}
+	}
+
+	//------- the largest land region for comparison -------//
+
+	int largestLand = 0, landRegions = 0;
+
+	for( int i=1 ; i<=region_array.region_info_count ; i++ )
+	{
+		if( region_array[i]->region_type != REGION_LAND )
+			continue;
+
+		landRegions++;
+		largestLand = MAX(largestLand, region_array[i]->region_size);
+	}
+
+	ai_log.event(0, "MAPSCAN", "map_id=%d island_size=%d largest_land=%d land_regions=%d other_kingdoms=%d "
+		"villages=%d village_pop=%d monster_lairs=%d ai_count=%d land_mass=%d village_setting=%d monster_type=%d terrain=%d",
+		cmd_line.rnd, region_array[regionId]->region_size, largestLand, landRegions, otherNationTowns,
+		independentTowns, independentPop, monsterLairs, config.ai_nation_count, config.land_mass,
+		config.start_up_independent_town, config.monster_type, config.terrain_set);
+}
+//--------- End of function Battle::map_scan_report ---------//

@@ -164,6 +164,15 @@ void Battle::run(NewNationPara *mpGame, int mpPlayerCount)
 	ai_log.game_start();
 	ai_log.yearly_snapshot();
 
+	//--- -mapscan: report the start position and quit without playing ---//
+
+	if( cmd_line.startup_mode == STARTUP_MAPSCAN )
+	{
+		map_scan_report();
+		mouse_cursor.restore_icon(oldCursor);
+		return;
+	}
+
 	//--- highlight the player's town in the beginning of the game ---//
 
 	Town* townPtr;
