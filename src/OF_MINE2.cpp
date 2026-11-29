@@ -22,6 +22,7 @@
 //Description : Firm Mine - AI functions
 
 #include <OINFO.h>
+#include <AiLog.h>
 #include <OUNIT.h>
 #include <ORACERES.h>
 #include <OGAME.h>
@@ -43,6 +44,17 @@ void FirmMine::process_ai()
 	{
 		err_when( under_construction );
 
+		AI_LOG(nation_recno, "DEMOLISH", "firm=mine reason=exhausted x=%d y=%d", center_x, center_y);
+		ai_del_firm();
+		return;
+	}
+
+	//---- a mine that cannot deliver its raw materials to any factory or market of ours is useless ----//
+
+	if( info.game_date%30==firm_recno%30 &&
+		 ai_is_idle_without_outlet(stock_qty, max_stock_qty, cur_month_production + last_month_production, FIRM_FACTORY, FIRM_MARKET) )
+	{
+		AI_LOG(nation_recno, "DEMOLISH", "firm=mine reason=no_outlet x=%d y=%d", center_x, center_y);
 		ai_del_firm();
 		return;
 	}

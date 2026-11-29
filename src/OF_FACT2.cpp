@@ -22,6 +22,7 @@
 //Description : Firm Factory - AI functions
 
 #include <OINFO.h>
+#include <AiLog.h>
 #include <OUNIT.h>
 #include <OGAME.h>
 #include <OFONT.h>
@@ -43,6 +44,16 @@ void FirmFactory::process_ai()
 	{
 		if( think_change_production() )
 			return;
+	}
+
+	//---- a factory that cannot deliver its products to any market of ours is useless ----//
+
+	if( info.game_date%30==firm_recno%30 &&
+		 ai_is_idle_without_outlet(stock_qty, max_stock_qty, cur_month_production + last_month_production, FIRM_MARKET, 0) )
+	{
+		AI_LOG(nation_recno, "DEMOLISH", "firm=factory reason=no_market x=%d y=%d", center_x, center_y);
+		ai_del_firm();
+		return;
 	}
 
 	//------- recruit workers ---------//
@@ -258,6 +269,7 @@ int FirmFactory::think_change_production()
 	{
 		if( info.game_date > setup_date + 60 )
 		{
+			AI_LOG(nation_recno, "DEMOLISH", "firm=factory reason=no_raw x=%d y=%d", center_x, center_y);
 			ai_del_firm();		// delete the firm if there is no raw materials available after it has been built for over 2 months
 			return 1;
 		}

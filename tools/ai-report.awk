@@ -55,6 +55,7 @@ ev == "TREATY_EXPIRED" { expired++ }
 ev == "PACT"           { pacts++ }
 ev == "PACT_END"       { pact_ends++ }
 ev == "BREACH"         { breach[kv["type"]]++; breaches++ }
+ev == "DEMOLISH"       { demolish[kv["firm"] " " kv["reason"]]++; demolished++ }
 
 ev == "GAME_END" {
 	survivors_sum += kv["survivors"]
@@ -95,6 +96,10 @@ END {
 	printf "  breaches              %s   (1 end early, 2 attack, 3 refuse call, 4 separate peace:", per(breaches)
 	for( b in breach ) printf " %s=%s", b, per(breach[b])
 	print ")"
+	print ""
+
+	printf "Buildings demolished by the AI (per game) %s\n", per(demolished)
+	for( d in demolish ) printf "  %-28s %s\n", d, per(demolish[d])
 	print ""
 
 	print "Diplomacy: sent / answered / accepted"

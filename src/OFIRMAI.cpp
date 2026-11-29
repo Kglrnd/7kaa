@@ -114,6 +114,54 @@ int Firm::ai_should_close()
 //--------- End of function Firm::ai_should_close -----------//
 
 
+//------- Begin of function Firm::has_own_linked_firm -----------//
+//
+// Whether a firm of the given type of our own nation is linked to this firm.
+//
+int Firm::has_own_linked_firm(int firmId)
+{
+	for( int i=0 ; i<linked_firm_count ; i++ )
+	{
+		Firm* firmPtr = firm_array[linked_firm_array[i]];
+
+		if( firmPtr->firm_id == firmId && firmPtr->nation_recno == nation_recno )
+			return 1;
+	}
+
+	return 0;
+}
+//--------- End of function Firm::has_own_linked_firm -----------//
+
+
+//------- Begin of function Firm::ai_is_idle_without_outlet -----------//
+//
+// Whether a producing firm (mine or factory) has stood still for two
+// months with a full stock and nowhere to deliver its goods, after it
+// has been running for at least a year.
+//
+// <float> stockQty, maxStockQty - the firm's output stock
+// <float> monthProduction       - production of this and the last month
+// <int>   outletFirmId1/2       - firm types that take the goods (0 = none)
+//
+int Firm::ai_is_idle_without_outlet(float stockQty, float maxStockQty, float monthProduction, int outletFirmId1, int outletFirmId2)
+{
+	if( under_construction || info.game_date < setup_date + 365 )
+		return 0;
+
+	if( monthProduction > 0 || stockQty < maxStockQty - 1 )
+		return 0;
+
+	if( outletFirmId1 && has_own_linked_firm(outletFirmId1) )
+		return 0;
+
+	if( outletFirmId2 && has_own_linked_firm(outletFirmId2) )
+		return 0;
+
+	return 1;
+}
+//--------- End of function Firm::ai_is_idle_without_outlet -----------//
+
+
 //------- Begin of function Firm::think_hire_inn_unit -------//
 //
 int Firm::think_hire_inn_unit()

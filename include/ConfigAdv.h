@@ -59,6 +59,7 @@ public:
 	char			locale[LOCALE_LEN+1];
 
 	// mine settings
+	int			market_reserve_for_owner;	// stock of each goods in a market that caravans of other kingdoms cannot buy
 	char			mine_unlimited_reserve;
 
 	// monster settings

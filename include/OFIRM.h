@@ -375,6 +375,8 @@ public:
 	virtual int	   		ai_has_excess_worker()	 { return 0; }		// whether the AI has excess workers on this firm or not
 			  int				think_build_factory(int rawId);
 	virtual int				ai_should_close();
+			  int				has_own_linked_firm(int firmId);
+			  int				ai_is_idle_without_outlet(float stockQty, float maxStockQty, float monthProduction, int outletFirmId1, int outletFirmId2);
 			  int 			ai_build_neighbor_firm(int firmId);
 	virtual void			ai_update_link_status();
 			  int 			think_hire_inn_unit();

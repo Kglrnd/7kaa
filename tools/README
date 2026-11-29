@@ -46,3 +46,7 @@ config.txt option ai_human_bias (default 0): set it to 1 for the classic AI
 that singles out human kingdoms (more attacks, alliances and tribute demands
 against them, uniting against them only). With 0 all kingdoms are treated
 alike and the aggressiveness setting means general willingness to fight.
+
+config.txt option market_reserve_for_owner (default 100): caravans of other
+kingdoms cannot buy the last units of each goods in a market, so the owner
+always keeps that much to sell to its towns. 0 restores the classic rule.

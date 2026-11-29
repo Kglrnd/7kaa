@@ -22,6 +22,7 @@
 //Description : Unit Caravan unload/load functions
 
 #include <ONATION.h>
+#include <ConfigAdv.h>
 #include <OF_MINE.h>
 #include <OF_FACT.h>
 #include <OF_MARK.h>
@@ -381,6 +382,19 @@ void UnitCaravan::market_load_goods_now(MarketGoods* marketGoods, float loadQty)
 	int		marketNationRecno = firm_array[stop_array[dest_stop_id-1].firm_recno]->nation_recno;
 	short		qty;
 	int		goodsId;
+
+	//--- caravans of other kingdoms must leave a reserve for the market's owner to sell ---//
+
+	if( marketNationRecno != nation_recno )
+	{
+		float availableQty = marketGoods->stock_qty - config_adv.market_reserve_for_owner;
+
+		if( availableQty <= 0 )
+			return;
+
+		if( loadQty > availableQty )
+			loadQty = availableQty;
+	}
 
 	if(marketGoods->product_raw_id)
 	{

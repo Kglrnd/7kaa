@@ -22,6 +22,7 @@
 //Description : Firm Market Place - AI functions
 
 #include <OINFO.h>
+#include <AiLog.h>
 #include <ORAWRES.h>
 #include <ORACERES.h>
 #include <OTOWN.h>
@@ -248,9 +249,30 @@ int FirmMarket::think_del()
 	if( linked_town_count > 0 )
 	{
 		no_linked_town_since_date = 0;		// reset it
+
+		//--- a market that has neither sold nor received anything for a year is useless (give a new market two years) ---//
+
+		if( info.game_date > setup_date + 730 && stock_value_index() < 10 )
+		{
+			float totalSales = 0, totalSupply = 0;
+
+			for( int i=0 ; i<MAX_MARKET_GOODS ; i++ )
+			{
+				totalSales  += market_goods_array[i].sales_365days();
+				totalSupply += market_goods_array[i].supply_30days();
+			}
+
+			if( totalSales == 0 && totalSupply == 0 )
+			{
+				AI_LOG(nation_recno, "DEMOLISH", "firm=market reason=no_trade x=%d y=%d", center_x, center_y);
+				ai_del_firm();
+				return 1;
+			}
+		}
+
 		return 0;
 	}
-	else
+	else if( !no_linked_town_since_date )		// remember since when there has been no linked town
 	{
 		no_linked_town_since_date = info.game_date;
 	}
@@ -271,6 +293,8 @@ int FirmMarket::think_del()
 	}
 
 	//------------------------------------------------//
+
+	AI_LOG(nation_recno, "DEMOLISH", "firm=market reason=no_town x=%d y=%d", center_x, center_y);
 
 	ai_del_firm();
 
