@@ -56,6 +56,7 @@ ev == "PACT"           { pacts++ }
 ev == "PACT_END"       { pact_ends++ }
 ev == "BREACH"         { breach[kv["type"]]++; breaches++ }
 ev == "ASSASSINATION"  { assassinations++; if( kv["killed"] == 1 ) assassinations_killed++; compensation += kv["compensation"] }
+ev == "WORLD" { y = substr($1,1,4)+0; w_plants[y] += kv["plants"]; w_block[y] += kv["blocking"]; w_near[y] += kv["near_building"]; w_n[y]++; if( y > w_last ) w_last = y; if( !w_first || y < w_first ) w_first = y }
 ev == "DEMOLISH"       { demolish[kv["firm"] " " kv["reason"]]++; demolished++ }
 
 ev == "GAME_END" {
@@ -103,6 +104,11 @@ END {
 
 	printf "Buildings demolished by the AI (per game) %s\n", per(demolished)
 	for( d in demolish ) printf "  %-28s %s\n", d, per(demolish[d])
+	print ""
+
+	print "Plants (average over games): year, plants, blocking a passage, next to buildings"
+	for( y = w_first ; y <= w_last ; y += 5 )
+		if( w_n[y] ) printf "  %d  %7.0f  %6.0f  %6.0f\n", y, w_plants[y]/w_n[y], w_block[y]/w_n[y], w_near[y]/w_n[y]
 	print ""
 
 	print "Diplomacy: sent / answered / accepted"

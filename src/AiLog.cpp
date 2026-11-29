@@ -26,6 +26,7 @@
 #include <OINFO.h>
 #include <ORACERES.h>
 #include <OTALKRES.h>
+#include <OWORLD.h>
 
 AiLog ai_log;
 
@@ -214,6 +215,30 @@ void AiLog::yearly_snapshot()
 			n->economic_rank_rating(), n->overall_rank_rating(),
 			n->is_at_war(), relStr[0] ? relStr : "none");
 	}
+
+	//------- world: plants, and how many of them block a passage -------//
+
+	int plantCount = 0, blockingCount = 0, nearBuildingCount = 0;
+
+	for( int y=0 ; y<world.max_y_loc ; y++ )
+	{
+		for( int x=0 ; x<world.max_x_loc ; x++ )
+		{
+			if( !world.get_loc(x,y)->is_plant() )
+				continue;
+
+			plantCount++;
+
+			if( world.plant_would_block_path(x,y) )
+				blockingCount++;
+
+			if( world.plant_near_building(x,y) )
+				nearBuildingCount++;
+		}
+	}
+
+	event(0, "WORLD", "plants=%d counted=%d limit=%d blocking=%d near_building=%d",
+		plantCount, world.plant_count, world.plant_limit, blockingCount, nearBuildingCount);
 
 	fflush(fp);
 }

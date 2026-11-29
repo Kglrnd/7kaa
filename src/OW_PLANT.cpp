@@ -50,6 +50,128 @@ inline int rand_inner_y()
 	return (ZOOM_LOC_HEIGHT * 3) / 8 + misc.random(ZOOM_LOC_HEIGHT/4);
 }
 
+//------------ begin of function World::plant_would_block_path ------------//
+//
+// Whether a blocked location (x,y) is a choke point: its walkable
+// neighbours are not connected with each other through the surrounding
+// area (a 7x7 window) other than through (x,y) itself.
+//
+// Used both before a plant grows on a location and for a plant that
+// already stands there. Plants in an open field or at the edge of a
+// forest are no choke points; a plant in a narrow passage is.
+//
+int World::plant_would_block_path(int x, int y)
+{
+	enum { RADIUS = 3, SIZE = RADIUS*2+1 };
+
+	char isOpen[SIZE][SIZE];
+	char visited[SIZE][SIZE];
+
+	for( int wy=0 ; wy<SIZE ; wy++ )
+	{
+		for( int wx=0 ; wx<SIZE ; wx++ )
+		{
+			int nx = x - RADIUS + wx;
+			int ny = y - RADIUS + wy;
+
+			isOpen[wy][wx] = (wx != RADIUS || wy != RADIUS) &&
+								  nx >= 0 && nx < max_x_loc && ny >= 0 && ny < max_y_loc &&
+								  get_loc(nx, ny)->walkable();
+			visited[wy][wx] = 0;
+		}
+	}
+
+	//------ flood fill from each open neighbour ------//
+	//
+	// A passage is blocked if at least two separate open areas around the
+	// location both lead out of the window. An enclosed hole inside a
+	// forest is no passage.
+	//
+	//-------------------------------------------------//
+
+	short queueX[SIZE*SIZE], queueY[SIZE*SIZE];
+	int   leadingOutCount = 0;
+
+	for( int sy=RADIUS-1 ; sy<=RADIUS+1 ; sy++ )
+	{
+		for( int sx=RADIUS-1 ; sx<=RADIUS+1 ; sx++ )
+		{
+			if( !isOpen[sy][sx] || visited[sy][sx] )
+				continue;
+
+			int queueHead = 0, queueTail = 0;
+			int leadsOut = 0;
+
+			visited[sy][sx] = 1;
+			queueX[queueTail] = sx;
+			queueY[queueTail] = sy;
+			queueTail++;
+
+			while( queueHead < queueTail )
+			{
+				int cx = queueX[queueHead];
+				int cy = queueY[queueHead];
+				queueHead++;
+
+				if( cx == 0 || cx == SIZE-1 || cy == 0 || cy == SIZE-1 )
+					leadsOut = 1;
+
+				for( int dy=-1 ; dy<=1 ; dy++ )
+				{
+					for( int dx=-1 ; dx<=1 ; dx++ )
+					{
+						int nx = cx+dx, ny = cy+dy;
+
+						if( nx < 0 || nx >= SIZE || ny < 0 || ny >= SIZE )
+							continue;
+
+						if( !isOpen[ny][nx] || visited[ny][nx] )
+							continue;
+
+						visited[ny][nx] = 1;
+						queueX[queueTail] = nx;
+						queueY[queueTail] = ny;
+						queueTail++;
+					}
+				}
+			}
+
+			if( leadsOut && ++leadingOutCount >= 2 )
+				return 1;
+		}
+	}
+
+	return 0;
+}
+//------------ end of function World::plant_would_block_path ------------//
+
+
+//------------ begin of function World::plant_near_building ------------//
+//
+// Whether (x,y) is next to a town or a firm. Plants there would block the
+// way to the building.
+//
+int World::plant_near_building(int x, int y)
+{
+	for( int ny = y-1 ; ny <= y+1 ; ny++ )
+	{
+		for( int nx = x-1 ; nx <= x+1 ; nx++ )
+		{
+			if( nx < 0 || nx >= max_x_loc || ny < 0 || ny >= max_y_loc )
+				continue;
+
+			Location* locPtr = get_loc(nx, ny);
+
+			if( locPtr->is_firm() || locPtr->is_town() )
+				return 1;
+		}
+	}
+
+	return 0;
+}
+//------------ end of function World::plant_near_building ------------//
+
+
 //----------- Begin of function World::plant_ops -----------//
 //
 void World::plant_ops()
@@ -128,45 +250,27 @@ void World::plant_reprod(int pReprod, int scanDensity)
 				if(misc.random(100) < tempEffect * pReprod)
 				{
 					// produce the same plant but grade 1,
+					static const int dirX[8] = {  0, 1, 0,-1,-1, 1, 1,-1 };		// N, E, S, W, NW, NE, SE, SW
+					static const int dirY[8] = { -1, 0, 1, 0,-1,-1, 1, 1 };
+
 					char trial = 2;
 					Location *newl;
 					while( trial --)
 					{
 						newl = NULL;
-						switch(misc.random(8))
+						int dir = misc.random(8);
+						int nx = x + dirX[dir];
+						int ny = y + dirY[dir];
+
+						if( nx >= 0 && nx < max_x_loc && ny >= 0 && ny < max_y_loc )
+							newl = get_loc(nx, ny);
+
+						//--- don't let plants close passages or the way to buildings ---//
+
+						if( newl && newl->can_add_plant() &&
+							 ( plant_near_building(nx, ny) || plant_would_block_path(nx, ny) ) )
 						{
-						case 0:		// north square
-							if( y > 0)
-								newl = get_loc(x,y-1);
-							break;
-						case 1:		// east square
-							if( x < max_x_loc-1 )
-								newl = get_loc(x+1,y);
-							break;
-						case 2:		// south square
-							if( y < max_y_loc-1 )
-								newl = get_loc(x,y+1);
-							break;
-						case 3:		// west square
-							if( x > 0)
-								newl = get_loc(x-1,y);
-							break;
-						case 4:		// north west square
-							if( y > 0 && x > 0)
-								newl = get_loc(x-1,y-1);
-							break;
-						case 5:		// north east square
-							if( y > 0 && x < max_x_loc-1 )
-								newl = get_loc(x+1,y-1);
-							break;
-						case 6:		// south east square
-							if( y < max_y_loc-1 && x < max_x_loc-1)
-								newl = get_loc(x+1,y+1);
-							break;
-						case 7:		// south west square
-							if( y < max_y_loc-1 && x > 0)
-								newl = get_loc(x-1,y+1);
-							break;
+							newl = NULL;
 						}
 
 						char teraType;
@@ -235,6 +339,9 @@ void World::plant_spread(int pSpread)
 				build_flag = 0;
 			// #### end Gilbert 6/3 #######//
 		}
+
+	if( build_flag && plant_near_building(x, y) )		// keep the way to buildings free
+		build_flag = 0;
 
 	if( build_flag)
 	{
@@ -329,7 +436,7 @@ void World::plant_death(int scanDensity)
 					}
 				}
 
-				if( y < max_x_loc-1)
+				if( y < max_y_loc-1)
 				{
 					locPtr = get_loc(x,y+1);
 
@@ -356,7 +463,26 @@ void World::plant_death(int scanDensity)
 				}
 
 				// may remove plant if more than two third of the space is occupied
-				if( misc.random(totalSpace) + 2*totalSpace/3 <= neighbour )
+				int shouldDie = misc.random(totalSpace) + 2*totalSpace/3 <= neighbour;
+
+				// plants blocking a passage or the way to a building die off over time
+				if( !shouldDie && misc.random(100) < 25 &&
+					 ( plant_near_building(x, y) || plant_would_block_path(x, y) ) )
+				{
+					shouldDie = 1;
+				}
+
+				// fully grown plants may die of old age, so forests renew instead of only getting denser
+				if( !shouldDie && misc.random(100) < 2 )
+				{
+					short bitmapId = get_loc(x,y)->plant_id();
+					short basePlantId = plant_res.plant_recno(bitmapId);
+
+					if( basePlantId && bitmapId - plant_res[basePlantId]->first_bitmap >= plant_res[basePlantId]->bitmap_count-1 )
+						shouldDie = 1;
+				}
+
+				if( shouldDie )
 				{
 					locPtr = get_loc(x,y);
 					get_loc(x,y)->remove_plant();
@@ -420,13 +546,17 @@ void World::plant_init()
 		}
 	}
 
-	plant_limit = plant_count * 3 / 2;
-
 	// ------- kill some plant ----------//
 	for(trial = 8; trial > 0; --trial)
 	{
 		plant_death(2);
 	}
+
+	// ------- plants may grow to 120% of the forest at the start ------//
+	// (it used to be set before the thinning above, which let the
+	// forests nearly double in a long game)
+
+	plant_limit = plant_count * 6 / 5;
 }
 //------------ end of function World::plant_init ------------//
 

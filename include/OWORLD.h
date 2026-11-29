@@ -164,6 +164,8 @@ public:
 	void		plant_spread(int pSpread =5);
 	void		plant_init();
 	void		plant_spray(short *plantIdArray, char strength, short x, short y);
+	int		plant_would_block_path(int x, int y);
+	int		plant_near_building(int x, int y);
 
 	//------- functions related to fire's spreading, see ow_fire.cpp ----//
 
