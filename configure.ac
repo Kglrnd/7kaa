@@ -42,7 +42,7 @@ AC_PROG_CC
 AC_PROG_RANLIB
 AC_PROG_LN_S
 PKG_PROG_PKG_CONFIG
-AX_CXX_COMPILE_STDCXX_11(,[mandatory])
+AX_CXX_COMPILE_STDCXX([20],[noext],[mandatory])
 save_CXXFLAGS="$CXXFLAGS"
 
 GLOBAL_CFLAGS="-include \"\$(top_builddir)/include/config.h\""
@@ -65,19 +65,26 @@ AC_COMPILE_IFELSE([AC_LANG_SOURCE(
 )
 CXXFLAGS="$save_CXXFLAGS"
 
-dnl See if 387 fpu is supported
-CXXFLAGS="$CXXFLAGS -mfpmath=387"
-AC_MSG_CHECKING(checking if compiler can emit 387 instructions)
-AC_COMPILE_IFELSE([AC_LANG_SOURCE(
-  )],[
-    AC_MSG_RESULT(yes)
-    GLOBAL_CFLAGS="$GLOBAL_CFLAGS -mfpmath=387 -ffloat-store"
-    fpu_type=387
-  ],[
-    AC_MSG_RESULT(no)
-  ]
-)
-CXXFLAGS="$save_CXXFLAGS"
+dnl The x87 fpu math (-mfpmath=387 -ffloat-store) is only needed so that
+dnl multiplayer games calculate exactly the same on all computers. It is
+dnl slower, so it is off unless asked for with --enable-x87-math.
+AC_ARG_ENABLE([x87-math],
+  [AS_HELP_STRING([--enable-x87-math], [use x87 fpu math for synchronous multiplayer games (default: no)])],
+  [enable_x87_math=$enableval], [enable_x87_math=no])
+AS_IF([test "$enable_x87_math" = yes], [
+  CXXFLAGS="$CXXFLAGS -mfpmath=387"
+  AC_MSG_CHECKING(checking if compiler can emit 387 instructions)
+  AC_COMPILE_IFELSE([AC_LANG_SOURCE(
+    )],[
+      AC_MSG_RESULT(yes)
+      GLOBAL_CFLAGS="$GLOBAL_CFLAGS -mfpmath=387 -ffloat-store"
+      fpu_type=387
+    ],[
+      AC_MSG_RESULT(no)
+    ]
+  )
+  CXXFLAGS="$save_CXXFLAGS"
+])
 
 AC_MSG_CHECKING(checking for register keyword)
 AC_COMPILE_IFELSE([AC_LANG_SOURCE(
