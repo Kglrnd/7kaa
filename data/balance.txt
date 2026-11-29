@@ -66,8 +66,8 @@ persian_god.power_pray = 70
 # monsters, so they come out into the fire.
 #--------------------------------------------------------------------#
 
-phoenix.fire_damage     = 60	# like an attack: 14 hit points per fire after armor (monsters 150-400)
-phoenix.building_damage = 15	# hit points per fire: a lair (800) burns down in about 4 weeks, a fort (200) in a week
+phoenix.fire_damage     = 15	# like an attack: about 3 hit points per fire after armor (monsters 150-400)
+phoenix.building_damage = 3		# hit points per fire: a lair (800) burns down in about 9 months, a fort (200) in about 2 months
 phoenix.fire_radius     = 2		# 2 = the 5x5 locations below the Phoenix
-phoenix.fire_interval   = 5		# frames between two fires (10 frames = 1 day)
+phoenix.fire_interval   = 10	# frames between two fires (10 frames = 1 day)
 phoenix.exist_pray      = 30
