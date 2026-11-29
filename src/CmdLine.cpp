@@ -98,6 +98,8 @@ static int set_startup_mode(StartupMode mode)
 //   -ailog and quit
 // -balance <file>
 //   Read the race balance values from <file> instead of balance.txt
+// -fps
+//   Show the frames per second in the game view
 // -cfg <name>=<value>
 //   Set an option of config.txt, overriding the file
 // -aggr <n>
@@ -121,6 +123,7 @@ int CmdLine::init(int argc, char **argv)
 	const char *duelOption = "-duel";
 	const char *balanceOption = "-balance";
 	const char *mapScanOption = "-mapscan";
+	const char *fpsOption = "-fps";
 
 	//--- find -demo -noif first, so errors in any option never open a dialog without display ---//
 
@@ -164,6 +167,10 @@ int CmdLine::init(int argc, char **argv)
 		else if( !strcmp(argv[i], noAudioOption) )
 		{
 			enable_audio = 0;
+		}
+		else if( !strcmp(argv[i], fpsOption) )
+		{
+			sys.disp_fps_flag = 1;		// show the frames per second in the game view
 		}
 		else if( !strcmp(argv[i], noIfOption) )
 		{
