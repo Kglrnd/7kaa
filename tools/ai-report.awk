@@ -16,7 +16,9 @@ function parse(s,    n, i, parts, p) {
 	}
 }
 
-FNR == 1 { games++ }
+FNR == 1 { games++; delete atk_n; n_atk_open = 0 }
+
+function day_of(d) { return (substr(d,1,4)-1000)*365 + (substr(d,6,2)-1)*30 + substr(d,9,2) }
 
 {
 	ev = $3
@@ -64,6 +66,23 @@ ev == "PRICES" {
 	}
 	if( y > pr_last ) pr_last = y
 	if( !pr_first || y < pr_first ) pr_first = y
+}
+
+ev == "STATS" && kv["losses"] != "" {
+	war_kills[FILENAME, $2] = kv["kills"]; war_losses[FILENAME, $2] = kv["losses"]
+	war_retreats += kv["retreats"]
+}
+
+ev == "ATTACK" && kv["defense"] == 0 && kv["target"] != "N0" {
+	off_attacks++
+	n_atk_open++; atk_nat[n_atk_open] = $2; atk_tgt[n_atk_open] = kv["target"]; atk_day[n_atk_open] = day_of($1); atk_done[n_atk_open] = 0
+}
+
+ev == "TOWN_CHANGE" && kv["from"] != "N0" && kv["rebel"] == 0 {
+	towns_conquered++
+	t = day_of($1)
+	for( i = 1; i <= n_atk_open; i++ )
+		if( !atk_done[i] && atk_nat[i] == $2 && atk_tgt[i] == kv["from"] && t >= atk_day[i] && t - atk_day[i] <= 120 ) { atk_done[i] = 1; atk_success++ }
 }
 
 ev == "STATS" && kv["sales"] != "" {
@@ -174,6 +193,15 @@ END {
 	for( y = pr_first ; y <= pr_last ; y += 4 )
 		if( st_n[y] ) printf "  %d  %8.0f %8.0f %8.0f\n", y, st_sales[y]/st_n[y], st_exports[y]/st_n[y], st_cash[y]/st_n[y]
 	print ""
+
+	if( off_attacks ) {
+		for( k in war_kills ) { sum_kills += war_kills[k]; sum_losses += war_losses[k] }
+		print "War (per game)"
+		printf "  soldiers killed/lost   %s / %s\n", per(sum_kills), per(sum_losses)
+		printf "  soldiers retreating    %s\n", per(war_retreats)
+		printf "  attacks on kingdoms    %s   (a town of the target taken within 120 days: %s)\n", per(off_attacks), pct(atk_success, off_attacks)
+		printf "  towns taken between kingdoms (not from rebels or independents) %s\n\n", per(towns_conquered)
+	}
 
 	print "Diplomacy: sent / answered / accepted"
 	for( t in talk )

@@ -186,6 +186,8 @@ void Nation::init_archetype()
 	memset( ai_goal_pref_delta, 0, sizeof(ai_goal_pref_delta) );
 	ai_last_goal = AI_GOAL_NONE;
 	ai_last_goal_success = 0;
+
+	ai_retreat_count = 0;
 }
 //---------- End of function Nation::init_archetype --------//
 

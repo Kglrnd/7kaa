@@ -207,7 +207,8 @@ void AiLog::yearly_snapshot()
 		event(i, "STATS",
 			"pop=%d towns=%d firms=%d units=%d generals=%d ships=%d spies=%d"
 			" cash=%.0f food=%.0f reputation=%.0f rank_pop=%d rank_mil=%d"
-			" rank_eco=%d rank_overall=%d at_war=%d goal=%s goal_target=%d sales=%.0f exports=%.0f imports=%.0f relations=%s",
+			" rank_eco=%d rank_overall=%d at_war=%d goal=%s goal_target=%d sales=%.0f exports=%.0f imports=%.0f"
+			" kills=%d losses=%d firms_destroyed=%d retreats=%d relations=%s",
 			n->all_population(), count_towns(i), n->total_firm_count,
 			n->total_unit_count, n->total_general_count, n->total_ship_count,
 			n->total_spy_count, n->cash, n->food, n->reputation,
@@ -215,7 +216,10 @@ void AiLog::yearly_snapshot()
 			n->economic_rank_rating(), n->overall_rank_rating(),
 			n->is_at_war(), Nation::goal_name(n->ai_goal), n->ai_goal_target,
 			n->income_365days(INCOME_SELL_GOODS), n->income_365days(INCOME_EXPORTS), n->expense_365days(EXPENSE_IMPORTS),
+			n->enemy_soldier_killed, n->own_soldier_killed, n->enemy_firm_destroyed, n->ai_retreat_count,
 			relStr[0] ? relStr : "none");
+
+		n->ai_retreat_count = 0;		// counted per year
 	}
 
 	//------- world: plants, and how many of them block a passage -------//

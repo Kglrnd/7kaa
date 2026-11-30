@@ -319,6 +319,8 @@ public:
 	char			ai_last_goal;						// the previous goal and whether it succeeded
 	char			ai_last_goal_success;
 
+	int			ai_retreat_count;					// soldiers that left a lost fight or withdrew wounded, since the last yearly AI log
+
 	//------- AI action vars --------//
 
 	short			ai_capture_enemy_town_recno;
@@ -646,6 +648,9 @@ public:
 	int			think_goal_choose_conquer_target();
 	int			ai_goal_check_end();
 	int			trade_income();
+	int			enemy_camp_combat_level(int targetXLoc, int targetYLoc, int targetNationRecno, int regionId);	// OAI_CAP2.cpp
+	int			town_defender_combat_level(Town* targetTown);
+	int			estimate_target_defense(int targetXLoc, int targetYLoc, int targetNationRecno);		// OAI_ATTK.cpp
 	float			ai_import_share(int isRaw, int rawId, float unitPrice);		// OAI_TRAD.cpp
 	void			start_goal(int goal, int target, int years, int startValue);
 	void			end_goal(const char* result);

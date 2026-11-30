@@ -31,6 +31,7 @@
 #include <OCONFIG.h>
 #include <OFONT.h>
 #include <OINFO.h>
+#include <AiLog.h>
 #include <OPLANT.h>
 #include <ODATE.h>
 #include <OSPY.h>
@@ -717,6 +718,9 @@ void Town::set_nation(int newNationRecno)
 {
 	if( nation_recno == newNationRecno )
 		return;
+
+	AI_LOG(newNationRecno, "TOWN_CHANGE", "town=%d from=N%d pop=%d rebel=%d",
+		town_recno, nation_recno, population, rebel_recno ? 1 : 0);
 
 	//--------- update town network (pre-step) ---------//
 	town_network_array.town_pre_changing_nation(town_recno);

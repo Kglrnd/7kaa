@@ -29,6 +29,10 @@
 #include <OREGIONS.h>
 #include <OF_CAMP.h>
 #include <ONATION.h>
+#include <OTOWN.h>
+#include <OMISC.h>
+#include <OINFO.h>
+#include <AiLog.h>
 
 #ifdef NO_DEBUG_UNIT
 #undef err_when
@@ -124,6 +128,16 @@ void Unit::process_ai()
 		 info.game_date%7 == sprite_recno%7 )
 	{
 		if( think_general_flee() )
+			return;
+	}
+
+	//---- soldiers leave a lost battle, the badly wounded withdraw to heal ----//
+
+	if( race_id && rank_id==RANK_SOLDIER && mobile_type==UNIT_LAND &&
+		 unit_mode != UNIT_MODE_DEFEND_TOWN && unit_mode != UNIT_MODE_REBEL &&		// town defenders return to their town by themselves
+		 info.game_date%3 == sprite_recno%3 )
+	{
+		if( think_retreat() )
 			return;
 	}
 
@@ -1289,3 +1303,167 @@ int Unit::ai_handle_seek_path_fail()
 }
 //---------- End of function Unit::ai_handle_seek_path_fail --------//
 
+
+
+//--------- Begin of function Unit::think_retreat --------//
+//
+// Retreat when the battle around the unit is lost or when the unit is
+// badly wounded. Brave kingdoms hold out longer. Units next to their own
+// towns and buildings keep defending them unless they are badly wounded.
+//
+// return: <int> 1 - the unit retreats, 0 - it fights on.
+//
+int Unit::think_retreat()
+{
+	//--- only units with an attack order (units already retreating may fight back on their way, leave them alone) ---//
+
+	if( action_mode != ACTION_ATTACK_UNIT && action_mode != ACTION_ATTACK_FIRM &&
+		 action_mode != ACTION_ATTACK_TOWN && action_mode != ACTION_ATTACK_WALL )
+	{
+		return 0;
+	}
+
+	Nation* nationPtr = nation_array[nation_recno];
+
+	//------ compare the forces around the unit ------//
+
+	enum { SCAN_RANGE = 8, OWN_BUILDING_RANGE = 5 };
+
+	int xLoc = next_x_loc(), yLoc = next_y_loc();
+	int xLoc1 = MAX(xLoc-SCAN_RANGE, 0), xLoc2 = MIN(xLoc+SCAN_RANGE, MAX_WORLD_X_LOC-1);
+	int yLoc1 = MAX(yLoc-SCAN_RANGE, 0), yLoc2 = MIN(yLoc+SCAN_RANGE, MAX_WORLD_Y_LOC-1);
+
+	int ourPower=0, enemyPower=0, nearOwnBuilding=0;
+
+	for( int y=yLoc1 ; y<=yLoc2 ; y++ )
+	{
+		Location* locPtr = world.get_loc(xLoc1, y);
+
+		for( int x=xLoc1 ; x<=xLoc2 ; x++, locPtr++ )
+		{
+			//--- our own towns and buildings close by ---//
+
+			if( !nearOwnBuilding &&
+				 abs(x-xLoc) <= OWN_BUILDING_RANGE && abs(y-yLoc) <= OWN_BUILDING_RANGE )
+			{
+				if( locPtr->is_firm() && firm_array[locPtr->firm_recno()]->nation_recno == nation_recno )
+					nearOwnBuilding = 1;
+
+				else if( locPtr->is_town() && town_array[locPtr->town_recno()]->nation_recno == nation_recno )
+					nearOwnBuilding = 1;
+			}
+
+			if( !locPtr->has_unit(UNIT_LAND) )
+				continue;
+
+			Unit* unitPtr = unit_array[ locPtr->unit_recno(UNIT_LAND) ];
+
+			if( unitPtr->nation_recno == nation_recno )
+			{
+				ourPower += unitPtr->unit_power();
+			}
+			else if( unitPtr->nation_recno )
+			{
+				int status = nationPtr->get_relation_status(unitPtr->nation_recno);
+
+				if( status == NATION_HOSTILE )
+					enemyPower += unitPtr->unit_power();
+
+				else if( status == NATION_ALLIANCE )
+					ourPower += unitPtr->unit_power();
+			}
+			else if( unitPtr->cur_action == SPRITE_ATTACK )		// rebels and monsters only when they fight
+			{
+				enemyPower += unitPtr->unit_power();
+			}
+		}
+	}
+
+	if( enemyPower == 0 )
+		return 0;
+
+	int courage = nationPtr->pref_military_courage;		// 0-100
+
+	//------ badly wounded: 20% to 40% hit points left ------//
+
+	if( hit_points < max_hit_points * (40 - courage/5) / 100 )
+	{
+		if( ai_retreat() )
+		{
+			nationPtr->ai_retreat_count++;
+			return 1;
+		}
+		return 0;
+	}
+
+	//------ the battle is lost: the enemy is 1.2x to 2x stronger ------//
+
+	if( !nearOwnBuilding &&
+		 enemyPower * 100 > ourPower * (120 + courage*80/100) )
+	{
+		if( ai_retreat() )
+		{
+			nationPtr->ai_retreat_count++;
+			return 1;
+		}
+	}
+
+	return 0;
+}
+//---------- End of function Unit::think_retreat --------//
+
+
+//--------- Begin of function Unit::ai_retreat --------//
+//
+// Withdraw to the unit's camp, or to the nearest own town.
+//
+// return: <int> 1 - the unit is on its way, 0 - it can't retreat.
+//
+int Unit::ai_retreat()
+{
+	if( home_camp_firm_recno &&
+		 ( firm_array.is_deleted(home_camp_firm_recno) ||
+			firm_array[home_camp_firm_recno]->nation_recno != nation_recno ||
+			firm_array[home_camp_firm_recno]->firm_id != FIRM_CAMP ) )
+	{
+		home_camp_firm_recno = 0;		// the camp has been destroyed or captured
+	}
+
+	if( home_camp_firm_recno && return_camp() )
+		return 1;
+
+	//------ otherwise go to the nearest own town ------//
+
+	int curXLoc = next_x_loc(), curYLoc = next_y_loc();
+	int regionId = world.get_region_id(curXLoc, curYLoc);
+	int minDistance = 0x7FFF;
+	Town* bestTown = NULL;
+
+	for( int i=town_array.size() ; i>0 ; i-- )
+	{
+		if( town_array.is_deleted(i) )
+			continue;
+
+		Town* townPtr = town_array[i];
+
+		if( townPtr->nation_recno != nation_recno || townPtr->region_id != regionId )
+			continue;
+
+		int distance = misc.points_distance(curXLoc, curYLoc, townPtr->center_x, townPtr->center_y);
+
+		if( distance < minDistance )
+		{
+			minDistance = distance;
+			bestTown = townPtr;
+		}
+	}
+
+	if( !bestTown || minDistance < 8 )		// no town, or already next to it: stay and fight
+		return 0;
+
+	move_to( bestTown->center_x, bestTown->center_y );
+
+	force_move_flag = 1;		// don't stop to fight on the way
+	return 1;
+}
+//---------- End of function Unit::ai_retreat --------//

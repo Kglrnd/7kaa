@@ -30,6 +30,9 @@
 #include <OFIRMALL.h>
 #include <OTALKRES.h>
 #include <ONATION.h>
+#include <OWORLD.h>
+#include <OMISC.h>
+#include <OTOWN.h>
 
 
 //------ Declare static functions --------//
@@ -93,6 +96,18 @@ int Nation::ai_attack_target(int targetXLoc, int targetYLoc, int targetCombatLev
 
 		if( targetCombatLevel < 0 )		// the mobile force alone can finish all the enemies
 			return originalTargetCombatLevel - targetCombatLevel;
+	}
+
+	//--- attacking a kingdom: count everything that will defend the target, not only what the caller has seen ---//
+
+	int givenCombatLevel = targetCombatLevel;
+
+	if( !defenseMode )
+	{
+		int targetNationRecno = get_target_nation_recno(targetXLoc, targetYLoc);
+
+		if( targetNationRecno && targetNationRecno != nation_recno )
+			targetCombatLevel = MAX( targetCombatLevel, estimate_target_defense(targetXLoc, targetYLoc, targetNationRecno) );
 	}
 
 	//--- try to send troop with maxTargetCombatLevel, and don't send troop if available combat level < minTargetCombatLevel ---//
@@ -469,9 +484,9 @@ int Nation::ai_attack_target(int targetXLoc, int targetYLoc, int targetCombatLev
 
 	ai_attack_target_execute(!justMoveToFlag);
 
-	AI_LOG(nation_recno, "ATTACK", "target=N%d x=%d y=%d force=%d target_force=%d defense=%d camps=%d",
+	AI_LOG(nation_recno, "ATTACK", "target=N%d x=%d y=%d force=%d target_force=%d given_force=%d defense=%d camps=%d",
 		ai_attack_target_nation_recno, targetXLoc, targetYLoc, totalCombatLevel,
-		targetCombatLevel, defenseMode, attack_camp_count);
+		targetCombatLevel, givenCombatLevel, defenseMode, attack_camp_count);
 
 	return totalCombatLevel;
 }
@@ -980,3 +995,71 @@ int Nation::think_secret_attack()
 }
 //---------- End of function Nation::think_secret_attack --------//
 
+
+
+//--------- Begin of function Nation::estimate_target_defense --------//
+//
+// Estimate everything that will defend a target of another kingdom:
+// its units around the target (and those of its allies), the camps
+// within reach that will send their soldiers, and the people of nearby
+// towns who come out to defend them. Our own units nearby are not
+// subtracted: they may be busy elsewhere.
+//
+int Nation::estimate_target_defense(int targetXLoc, int targetYLoc, int targetNationRecno)
+{
+	enum { UNIT_RANGE = 10, TOWN_RANGE = 8 };
+
+	Nation* targetNation = nation_array[targetNationRecno];
+	int     regionId = world.get_region_id(targetXLoc, targetYLoc);
+	int     totalCombatLevel = 0;
+
+	int xLoc1 = MAX(targetXLoc-UNIT_RANGE, 0), xLoc2 = MIN(targetXLoc+UNIT_RANGE, MAX_WORLD_X_LOC-1);
+	int yLoc1 = MAX(targetYLoc-UNIT_RANGE, 0), yLoc2 = MIN(targetYLoc+UNIT_RANGE, MAX_WORLD_Y_LOC-1);
+
+	//------ units around the target ------//
+
+	for( int y=yLoc1 ; y<=yLoc2 ; y++ )
+	{
+		Location* locPtr = world.get_loc(xLoc1, y);
+
+		for( int x=xLoc1 ; x<=xLoc2 ; x++, locPtr++ )
+		{
+			if( !locPtr->has_unit(UNIT_LAND) )
+				continue;
+
+			Unit* unitPtr = unit_array[ locPtr->unit_recno(UNIT_LAND) ];
+
+			if( !unitPtr->nation_recno || unitPtr->nation_recno == nation_recno )
+				continue;
+
+			if( unitPtr->nation_recno == targetNationRecno )
+				totalCombatLevel += unitPtr->unit_power();
+
+			else if( targetNation->get_relation_status(unitPtr->nation_recno) == NATION_ALLIANCE )
+				totalCombatLevel += unitPtr->unit_power() / 2;
+		}
+	}
+
+	//------ camps within reach ------//
+
+	totalCombatLevel += enemy_camp_combat_level(targetXLoc, targetYLoc, targetNationRecno, regionId);
+
+	//------ people of nearby towns ------//
+
+	for( int i=town_array.size() ; i>0 ; i-- )
+	{
+		if( town_array.is_deleted(i) )
+			continue;
+
+		Town* townPtr = town_array[i];
+
+		if( townPtr->nation_recno != targetNationRecno || townPtr->region_id != regionId )
+			continue;
+
+		if( misc.points_distance(targetXLoc, targetYLoc, townPtr->center_x, townPtr->center_y) <= TOWN_RANGE )
+			totalCombatLevel += town_defender_combat_level(townPtr);
+	}
+
+	return totalCombatLevel;
+}
+//---------- End of function Nation::estimate_target_defense --------//

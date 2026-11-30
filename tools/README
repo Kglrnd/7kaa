@@ -35,7 +35,9 @@ DEFEATED, UNITE_AGAINST, TREATY (non-aggression pact or defensive alliance
 formed), TREATY_EXPIRED, PACT and PACT_END (offensive alliance), BREACH
 (type 1 ended early, 2 attack, 3 refused call to arms, 4 separate peace),
 GAME_END and FINAL,
-GOAL and GOAL_END (long-term goals of the AI), PRICES (monthly world
+GOAL and GOAL_END (long-term goals of the AI), TOWN_CHANGE (a town
+gets a new owner; STATS also counts soldiers killed and lost and soldiers
+that retreated in the year), PRICES (monthly world
 prices and supply/demand ratios in percent; -cfg dynamic_prices=0 keeps
 the classic fixed prices).
 

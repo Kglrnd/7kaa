@@ -1907,6 +1907,7 @@ static void visit_nation(Visitor *v, Nation *nat)
 	visit_array<int8_t>(v, nat->ai_goal_pref_delta, AI_GOAL_PREF_COUNT);
 	visit<int8_t>(v, &nat->ai_last_goal);
 	visit<int8_t>(v, &nat->ai_last_goal_success);
+	visit<int32_t>(v, &nat->ai_retreat_count);
 	visit<int16_t>(v, &nat->ai_capture_enemy_town_recno);
 	visit<int32_t>(v, &nat->ai_capture_enemy_town_plan_date);
 	visit<int32_t>(v, &nat->ai_capture_enemy_town_start_attack_date);
@@ -1923,7 +1924,7 @@ static void visit_nation(Visitor *v, Nation *nat)
 	visit<int16_t>(v, &nat->lead_attack_camp_recno);
 }
 
-enum { NATION_RECORD_SIZE = 2378 };		// 2.15.6: 2202, + timed treaties, + archetype and goals
+enum { NATION_RECORD_SIZE = 2382 };		// 2.15.6: 2202, + timed treaties, + archetype and goals
 
 //--------- Begin of function Nation::write_file ---------//
 //

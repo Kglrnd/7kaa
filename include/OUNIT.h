@@ -405,6 +405,8 @@ public:
 			  int  think_king_flee();
 			  int  think_general_flee();
 			  int  think_stop_chase();
+			  int  think_retreat();
+			  int  ai_retreat();
 
 			  void ai_move_to_nearby_town();
 			  int  ai_escape_fire();

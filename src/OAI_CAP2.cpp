@@ -30,6 +30,9 @@
 #include <OTALKRES.h>
 #include <ONATION.h>
 #include <ConfigAdv.h>
+#include <OTOWN.h>
+#include <OUNITRES.h>
+#include <OMISC.h>
 
 //--------- Begin of function Nation::think_capture_new_enemy_town --------//
 //
@@ -343,7 +346,7 @@ Town* Nation::think_capture_enemy_town_target(Town* capturerTown)
 		curRating = world.distance_rating(capturerTown->center_x, capturerTown->center_y,
 						targetTown->center_x, targetTown->center_y);
 
-		curRating -= townCombatLevel/10;
+		curRating -= townCombatLevel/4;		// prefer weakly defended towns
 
 		curRating -= targetTown->average_loyalty();
 
@@ -439,24 +442,14 @@ int Nation::enemy_town_combat_level(Town* targetTown, int returnIfWar, int& hasW
 	if( enemyCombatLevel < 0 )		// there is a war going on
 		return -1;
 
-	//---- calculate the attack rating of this target town ----//
+	//--- the camps that will defend the town: its own, nearby ones, and its allies' ---//
 
-//	enemyCombatLevel += targetTown->jobless_population * 5;	//**BUGHERE
+	enemyCombatLevel += enemy_camp_combat_level(targetTown->center_x, targetTown->center_y,
+								targetTown->nation_recno, targetTown->region_id);
 
-	//--- calculate the combat level of enemy camps linked to this town ---//
+	//--- the town people who come out to defend it (see Town::mobilize_defender) ---//
 
-	Firm* firmPtr;
-
-	for( int i=targetTown->linked_firm_count-1 ; i>=0 ; i-- )
-	{
-		firmPtr = firm_array[ targetTown->linked_firm_array[i] ];
-
-		if( firmPtr->nation_recno == targetTown->nation_recno &&
-			 firmPtr->firm_id == FIRM_CAMP )
-		{
-			enemyCombatLevel += ((FirmCamp*)firmPtr)->total_combat_level();
-		}
-	}
+	enemyCombatLevel += town_defender_combat_level(targetTown);
 /*
 	//----- add this and neighbor town's needed combat level ----//
 
@@ -492,34 +485,10 @@ int Nation::enemy_firm_combat_level(Firm* targetFirm, int returnIfWar, int& hasW
 	if( enemyCombatLevel < 0 )		// there is a war going on
 		return -1;
 
-	//--- calculate the combat level of enemy camps linked to this towns that are linked to this mine ---//
+	//--- the camps that will defend the building: nearby ones and its allies' ---//
 
-	Town* linkedTown;
-	Firm* firmPtr;
-	int   targetNationRecno = targetFirm->nation_recno;
-
-	//---- scan towns linked to this mine -----//
-
-	for( int i=targetFirm->linked_town_count-1 ; i>=0 ; i-- )
-	{
-		linkedTown = town_array[ targetFirm->linked_town_array[i] ];
-
-		if( linkedTown->nation_recno != targetNationRecno )
-			continue;
-
-		//------ scan firms linked to this town -------//
-
-		for( int j=linkedTown->linked_firm_count-1 ; j>=0 ; j-- )
-		{
-			firmPtr = firm_array[ linkedTown->linked_firm_array[j] ];
-
-			if( firmPtr->nation_recno == targetNationRecno &&
-				 firmPtr->firm_id == FIRM_CAMP )
-			{
-				enemyCombatLevel += ((FirmCamp*)firmPtr)->total_combat_level();
-			}
-		}
-	}
+	enemyCombatLevel += enemy_camp_combat_level(targetFirm->center_x, targetFirm->center_y,
+								targetFirm->nation_recno, targetFirm->region_id);
 
 	return enemyCombatLevel;
 }
@@ -628,3 +597,83 @@ int Nation::mobile_defense_combat_level(int targetXLoc, int targetYLoc, int targ
 }
 //-------- End of function Nation::mobile_defense_combat_level ------//
 
+
+
+//------- Begin of function Nation::enemy_camp_combat_level ------//
+//
+// The combat level of the camps that will come to defend a target: the
+// target kingdom's camps and those of its defensive allies within reach.
+// Camps close by count fully, further ones less, allies' camps half,
+// as they may not come.
+//
+// <int> targetXLoc, targetYLoc - the target location
+// <int> targetNationRecno      - the kingdom that owns the target
+// <int> regionId               - the region of the target
+//
+int Nation::enemy_camp_combat_level(int targetXLoc, int targetYLoc, int targetNationRecno, int regionId)
+{
+	enum { FULL_RANGE = 10, MAX_RANGE = 50 };
+
+	if( !targetNationRecno || nation_array.is_deleted(targetNationRecno) )
+		return 0;
+
+	Nation* targetNation = nation_array[targetNationRecno];
+	int totalCombatLevel = 0;
+
+	for( int i=firm_array.size() ; i>0 ; i-- )
+	{
+		if( firm_array.is_deleted(i) )
+			continue;
+
+		Firm* firmPtr = firm_array[i];
+
+		if( firmPtr->firm_id != FIRM_CAMP || firmPtr->region_id != regionId || !firmPtr->nation_recno )
+			continue;
+
+		int weight;		// in percent
+
+		if( firmPtr->nation_recno == targetNationRecno )
+			weight = 100;
+		else if( firmPtr->nation_recno != nation_recno &&
+					targetNation->get_relation_status(firmPtr->nation_recno) == NATION_ALLIANCE )
+			weight = 50;
+		else
+			continue;
+
+		int distance = misc.points_distance(targetXLoc, targetYLoc, firmPtr->center_x, firmPtr->center_y);
+
+		if( distance >= MAX_RANGE )
+			continue;
+
+		if( distance > FULL_RANGE )
+			weight = weight * (MAX_RANGE - distance) / (MAX_RANGE - FULL_RANGE);
+
+		totalCombatLevel += ((FirmCamp*)firmPtr)->total_combat_level() * weight / 100;
+	}
+
+	return totalCombatLevel;
+}
+//------- End of function Nation::enemy_camp_combat_level ------//
+
+
+//------- Begin of function Nation::town_defender_combat_level ------//
+//
+// The combat level of the town people who will come out to defend the
+// town: about loyalty/5 of them if the loyalty is high enough, each with
+// the hit points of a unit of the town's combat level.
+//
+int Nation::town_defender_combat_level(Town* targetTown)
+{
+	if( !targetTown->nation_recno || targetTown->population <= 1 )
+		return 0;
+
+	int loyalty = (int) targetTown->average_loyalty();
+
+	if( loyalty < MIN_NATION_DEFEND_LOYALTY )
+		return 0;
+
+	int defenderCount = MIN( loyalty/5, targetTown->population-1 );
+
+	return defenderCount * unit_res[UNIT_NORMAN]->hit_points * targetTown->town_combat_level / 100;
+}
+//------- End of function Nation::town_defender_combat_level ------//
