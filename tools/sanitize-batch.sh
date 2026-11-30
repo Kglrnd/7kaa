@@ -5,7 +5,9 @@
 # the source tree, the normal build stays untouched), run many headless AI
 # games with it and list every distinct finding with its call stack.
 #
-# Usage: tools/sanitize-batch.sh [-n runs] [-y years] [-j jobs] [-s first-seed] [-o outdir] [-b]
+# Usage: tools/sanitize-batch.sh [-n runs] [-y years] [-j jobs] [-s first-seed] [-o outdir] [-b] [-x "extra game options"]
+#
+#   -x   options for every game, e.g. -x "-cfg map_size=300"
 #
 #   -b   only build, don't run games
 #
@@ -22,15 +24,18 @@ seed=1
 outdir=sanitize-runs
 buildonly=0
 
-while getopts "n:y:j:s:o:bh" opt; do
+extra=""
+
+while getopts "n:y:j:s:o:bx:h" opt; do
 	case $opt in
 		n) runs=$OPTARG ;;
 		y) years=$OPTARG ;;
 		j) jobs=$OPTARG ;;
 		s) seed=$OPTARG ;;
 		o) outdir=$OPTARG ;;
+		x) extra=$OPTARG ;;
 		b) buildonly=1 ;;
-		*) sed -n '3,14p' "$0"; exit 1 ;;
+		*) sed -n '3,16p' "$0"; exit 1 ;;
 	esac
 done
 
@@ -64,12 +69,12 @@ run_one() {
 		ASAN_OPTIONS="detect_leaks=0:halt_on_error=0:log_path=$outdir/report-$s" \
 		UBSAN_OPTIONS="print_stacktrace=1:halt_on_error=0:log_path=$outdir/report-$s" \
 		timeout 3600 "$build/src/7kaa" -demo -noif -speed 99 -rnd $((s*7919)) -years "$years" \
-		-nations $((3 + s % 5)) -ailog "$outdir/game-$s.log" </dev/null >"$outdir/out-$s.txt" 2>&1
+		-nations $((3 + s % 5)) $extra -ailog "$outdir/game-$s.log" </dev/null >"$outdir/out-$s.txt" 2>&1
 	echo "$s $?" >>"$outdir/exits.txt"
 	rm -rf "$home"
 }
 export -f run_one
-export outdir top build years
+export outdir top build years extra
 
 echo "Running $runs games over $years years, $jobs in parallel -> $outdir"
 seq "$seed" $((seed + runs - 1)) | xargs -P "$jobs" -I{} bash -c 'run_one {}'

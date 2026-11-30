@@ -117,19 +117,21 @@ void WarPointArray::draw_dot()
 	unsigned char color = dotColor[draw_phase / 2];
 
 	int x,y;
-	short mapY;
+	int mapX1, mapY1, mapX2, mapY2;
 	unsigned char *writePtr;
 	unsigned char *vgaBufPtr = (unsigned char *)vga_back.buf_ptr();
 	int vgaBufPitch = vga_back.buf_pitch();
 
- 	for( y = 0, mapY=MAP_Y1; y < WARPOINT_ZONE_ROW; ++y, mapY+=WARPOINT_ZONE_SIZE)
+ 	for( y = 0; y < WARPOINT_ZONE_ROW; ++y)
 	{
 		WarPoint *warPt = war_point + y * WARPOINT_ZONE_COLUMN;
-		writePtr = vgaBufPtr + vgaBufPitch * mapY + MAP_X1;
-		for( x = 0; x < WARPOINT_ZONE_COLUMN; ++x, ++warPt, writePtr+=WARPOINT_ZONE_SIZE)
+		for( x = 0; x < WARPOINT_ZONE_COLUMN; ++x, ++warPt)
 		{
-			if( warPt->strength > 0 )
+			if( warPt->strength > 0 &&		// only zones wholly inside the mini map section
+				 world.map_matrix->map_xy(x*WARPOINT_ZONE_SIZE, y*WARPOINT_ZONE_SIZE, mapX1, mapY1) &&
+				 world.map_matrix->map_xy((x+1)*WARPOINT_ZONE_SIZE-1, (y+1)*WARPOINT_ZONE_SIZE-1, mapX2, mapY2) )
 			{
+				writePtr = vgaBufPtr + vgaBufPitch * mapY1 + mapX1;
 				// draw a cross, UNEXPLORED_COLOR is not needed to check
 				unsigned char *map1Ptr = writePtr;
 				unsigned char *map2Ptr = writePtr + WARPOINT_ZONE_SIZE-2;

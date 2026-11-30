@@ -39,7 +39,8 @@ GOAL and GOAL_END (long-term goals of the AI), TOWN_CHANGE (a town
 gets a new owner; STATS also counts soldiers killed and lost and soldiers
 that retreated in the year), PRICES (monthly world
 prices and supply/demand ratios in percent; -cfg dynamic_prices=0 keeps
-the classic fixed prices).
+the classic fixed prices), MAP (world size and share of land at the
+start; -cfg map_size=300 makes a larger world, 200 to 400 in steps of 50).
 
 ai-batch.sh runs many games in parallel and prints a summary made with
 ai-report.awk:

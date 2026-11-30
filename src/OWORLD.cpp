@@ -194,7 +194,7 @@ void World::process()
 	}
 	if( lightning_signal == 106 && config.weather_effect)
 	{
-		lightning_strike(misc.random(MAX_MAP_WIDTH), misc.random(MAX_MAP_HEIGHT), 1);
+		lightning_strike(misc.random(MAX_WORLD_X_LOC), misc.random(MAX_WORLD_Y_LOC), 1);
 	}
 	if(lightning_signal == 100)
 		lightning_signal = 5 + misc.random(10);
@@ -505,7 +505,13 @@ void World::explore(int xLoc1, int yLoc1, int xLoc2, int yLoc2)
 
 				//-------- draw pixel ----------//
 
-				writePtr = imageBuf+MAP_WIDTH*yLoc+xLoc;
+				if( xLoc < map_matrix->top_x_loc || xLoc >= map_matrix->top_x_loc+MAP_WIDTH ||
+					 yLoc < map_matrix->top_y_loc || yLoc >= map_matrix->top_y_loc+MAP_HEIGHT )
+				{
+					continue;		// outside the section of the mini map shown
+				}
+
+				writePtr = imageBuf+MAP_WIDTH*(yLoc-map_matrix->top_y_loc)+(xLoc-map_matrix->top_x_loc);
 
 				switch( world.map_matrix->map_mode )
 				{

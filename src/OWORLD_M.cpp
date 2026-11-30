@@ -166,7 +166,8 @@ void MapMatrix::draw_map()
 	char* 	 writePtr  = vga_back.buf_ptr() + vga_back.buf_pitch() * image_y1 + image_x1;
 	int   	 lineRemain = vga_back.buf_pitch() - image_width;
 	int 		 x, y;
-	Location* locPtr = world.loc_matrix;
+	Location* locPtr = world.get_loc(top_x_loc, top_y_loc);
+	int		 locRemain = max_x_loc - image_width;		// locations right of the section shown
 	char*     nationColorArray = nation_array.nation_power_color_array;
 
 	//----------- draw map now ------------//
@@ -181,7 +182,7 @@ void MapMatrix::draw_map()
 	switch(map_mode)
 	{
 	case MAP_MODE_TERRAIN:
-		for( y=image_y1 ; y<=image_y2 ; y++, writePtr+=lineRemain )
+		for( y=image_y1 ; y<=image_y2 ; y++, writePtr+=lineRemain, locPtr+=locRemain )
 		{
 			tileYOffset = (y & TERRAIN_TILE_Y_MASK) * TERRAIN_TILE_WIDTH;
 
@@ -228,7 +229,7 @@ void MapMatrix::draw_map()
 		break;
 
 	case MAP_MODE_SPOT:
-		for( y=image_y1 ; y<=image_y2 ; y++, writePtr+=lineRemain )
+		for( y=image_y1 ; y<=image_y2 ; y++, writePtr+=lineRemain, locPtr+=locRemain )
 		{
 			for( x=image_x1 ; x<=image_x2 ; x++, writePtr++, locPtr++ )
 			{
@@ -255,7 +256,7 @@ void MapMatrix::draw_map()
 		break;
 
 	case MAP_MODE_POWER:
-		for( y=image_y1 ; y<=image_y2 ; y++, writePtr+=lineRemain )
+		for( y=image_y1 ; y<=image_y2 ; y++, writePtr+=lineRemain, locPtr+=locRemain )
 		{
 			for( x=image_x1 ; x<=image_x2 ; x++, writePtr++, locPtr++ )
 			{
@@ -294,6 +295,12 @@ void MapMatrix::draw_map()
 //
 void MapMatrix::disp()
 {
+	if( follow_view() )
+	{
+		draw();
+		last_map_mode = map_mode;
+	}
+
 	if( !just_drawn_flag )		// if the map has just been drawn in draw()
 	{
 		if( save_image_buf && map_mode==last_map_mode )
@@ -308,6 +315,40 @@ void MapMatrix::disp()
 	just_drawn_flag=0;
 }
 //----------- End of function MapMatrix::disp ------------//
+
+
+//----------- Begin of function MapMatrix::follow_view ------------//
+//
+// On a world larger than the mini map, move the section shown so
+// that it contains the zoom view.
+//
+int MapMatrix::follow_view()
+{
+	int newTopX = top_x_loc, newTopY = top_y_loc;
+
+	if( cur_x_loc < top_x_loc || cur_x_loc+cur_cargo_width > top_x_loc+disp_x_loc )
+		newTopX = cur_x_loc + cur_cargo_width/2 - disp_x_loc/2;
+
+	if( cur_y_loc < top_y_loc || cur_y_loc+cur_cargo_height > top_y_loc+disp_y_loc )
+		newTopY = cur_y_loc + cur_cargo_height/2 - disp_y_loc/2;
+
+	if( newTopX + disp_x_loc > max_x_loc )
+		newTopX = max_x_loc - disp_x_loc;
+	if( newTopX < 0 )
+		newTopX = 0;
+	if( newTopY + disp_y_loc > max_y_loc )
+		newTopY = max_y_loc - disp_y_loc;
+	if( newTopY < 0 )
+		newTopY = 0;
+
+	if( newTopX == top_x_loc && newTopY == top_y_loc )
+		return 0;
+
+	top_x_loc = newTopX;
+	top_y_loc = newTopY;
+	return 1;
+}
+//----------- End of function MapMatrix::follow_view ------------//
 
 
 //----------- Begin of function MapMatrix::draw_square ------------//

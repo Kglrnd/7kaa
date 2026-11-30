@@ -30,6 +30,8 @@
 #include <OVGA.h>
 #include <OTERRAIN.h>
 #include <OWORLD.h>
+#include <ConfigAdv.h>
+#include <AiLog.h>
 #include <OPLASMA.h>
 #include <OREGION.h>
 #include <OFIRMID.h>
@@ -52,10 +54,10 @@ void World::generate_map()
 
 	//--- loc_matrix, first store terrain height, then world map icon id ---//
 
-   loc_matrix = (Location*) mem_resize( loc_matrix, MAX_WORLD_X_LOC * MAX_WORLD_Y_LOC * sizeof(Location) );
+   max_x_loc = config_adv.map_size;		// the size of a new world
+	max_y_loc = config_adv.map_size;
 
-   max_x_loc = MAX_WORLD_X_LOC;
-	max_y_loc = MAX_WORLD_Y_LOC;
+   loc_matrix = (Location*) mem_resize( loc_matrix, MAX_WORLD_X_LOC * MAX_WORLD_Y_LOC * sizeof(Location) );
 /*
 #ifdef DEBUG
 	// testing the completeness of Ocean-DarkGrass joint //
@@ -234,6 +236,16 @@ void World::generate_map()
 	//--------- assign the map --------//
 
 	assign_map();
+
+	{
+		int landCount = 0;
+		for( int i=0 ; i<max_x_loc*max_y_loc ; i++ )
+		{
+			if( !loc_matrix[i].sailable() )
+				landCount++;
+		}
+		AI_LOG(0, "MAP", "size=%dx%d land=%d%%", max_x_loc, max_y_loc, landCount*100/(max_x_loc*max_y_loc));
+	}
 	curGenMapSteps++;			// 7
 	if( dispProgress )
 	{
@@ -312,7 +324,7 @@ void World::generate_map()
 
 	do
 	{
-		locPtr = zoom_matrix->get_loc(misc.random(MAX_MAP_WIDTH), misc.random(MAX_MAP_HEIGHT));
+		locPtr = zoom_matrix->get_loc(misc.random(MAX_WORLD_X_LOC), misc.random(MAX_WORLD_Y_LOC));
 		if( locPtr->flammability > 0)
 		{
 			locPtr->fire_level = 80;

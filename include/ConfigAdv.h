@@ -48,6 +48,7 @@ public:
 	char			ai_unite_by_surrender;	// 1 = weak AI kingdoms surrender to another AI kingdom to unite against the leader (classic)
 	char			dynamic_prices;		// 1 = prices of goods follow supply and demand, 0 = classic fixed prices
 	char			ai_human_bias;			// 1 = classic AI that favours going against human kingdoms, 0 = treat all kingdoms alike
+	short			map_size;				// locations on each side of a new world: 200 (classic) to 400, in steps of 50
 	char			firm_mobilize_civilian_aggressive;
 	char			firm_migrate_stricter_rules;
 

@@ -39,14 +39,21 @@
 
 //------------- Map window -------------//
 
-#define MAP_WIDTH       MAX_WORLD_X_LOC
-#define MAP_HEIGHT      MAX_WORLD_Y_LOC
+// The world is MIN_WORLD_SIZE..MAX_WORLD_SIZE locations on each side
+// (config_adv.map_size). The mini map always shows 200x200 locations;
+// on a larger world it shows the section around the zoom view.
 
-#define MAX_MAP_WIDTH	200
-#define MAX_MAP_HEIGHT	200
+#define MIN_WORLD_SIZE  200
+#define MAX_WORLD_SIZE  400
 
-#define MAP_X1          (588+(MAX_MAP_WIDTH-MAP_WIDTH)/2)
-#define MAP_Y1          (56 +(MAX_MAP_HEIGHT-MAP_HEIGHT)/2)
+#define MAP_WIDTH       200		// size of the mini map window in locations
+#define MAP_HEIGHT      200
+
+#define MAX_MAP_WIDTH	MAX_WORLD_SIZE		// for arrays that cover the largest possible world
+#define MAX_MAP_HEIGHT	MAX_WORLD_SIZE
+
+#define MAP_X1          588
+#define MAP_Y1          56
 #define MAP_X2          (MAP_X1+MAP_WIDTH-1)
 #define MAP_Y2          (MAP_Y1+MAP_HEIGHT-1)
 
@@ -105,6 +112,26 @@ public:
 	int  detect();
 	void toggle_map_mode(int modeId);
 	void cycle_map_mode();
+
+	// screen position of a world location on the mini map,
+	// returns 0 if it lies outside the section shown
+	int  map_xy(int xLoc, int yLoc, int& mapX, int& mapY)
+	{
+		mapX = image_x1 + (xLoc-top_x_loc);
+		mapY = image_y1 + (yLoc-top_y_loc);
+		return mapX >= image_x1 && mapX <= image_x2 && mapY >= image_y1 && mapY <= image_y2;
+	}
+	// same for a dot of up to 3x3 pixels around the location: kept one pixel inside the window
+	int  map_dot_xy(int xLoc, int yLoc, int& mapX, int& mapY)
+	{
+		if( !map_xy(xLoc, yLoc, mapX, mapY) )
+			return 0;
+		if( mapX == image_x1 ) mapX++; else if( mapX == image_x2 ) mapX--;
+		if( mapY == image_y1 ) mapY++; else if( mapY == image_y2 ) mapY--;
+		return 1;
+	}
+	// keep the zoom view inside the section shown, return 1 if the section moved
+	int  follow_view();
 
 protected:
 	void draw_map();

@@ -471,7 +471,7 @@ void SeekPath::init(int maxNode)
 {
 	max_node = maxNode;
 	node_array = (Node*) mem_add( max_node * sizeof(Node) );
-	node_matrix = (short*) mem_add(sizeof(short)*MAX_WORLD_X_LOC*MAX_WORLD_Y_LOC/4);
+	node_matrix = (short*) mem_add(sizeof(short)*MAX_WORLD_SIZE*MAX_WORLD_SIZE/4);		// large enough for any world size
 
 	path_status = PATH_WAIT;
 	open_node_list.reset_priority_queue();

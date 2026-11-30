@@ -360,12 +360,9 @@ void TornadoArray::draw_dot()
 		if( !tornadoPtr->is_in_loc_rect(0, MAX_WORLD_X_LOC-1, 0, MAX_WORLD_Y_LOC-1) || tornadoPtr->is_shealth() )
 			continue;
 
-		mapX = MAP_X1 + tornadoPtr->cur_x_loc();
-		mapY = MAP_Y1 + tornadoPtr->cur_y_loc();
-
 		// ####### begin Gilbert 13/11 #########//
-		if( mapX < MAP_X1 || mapX > MAP_X2 || mapY < MAP_Y1 || mapY > MAP_Y2 )
-			return;
+		if( !world.map_matrix->map_xy(tornadoPtr->cur_x_loc(), tornadoPtr->cur_y_loc(), mapX, mapY) )
+			continue;
 		// ####### end Gilbert 13/11 #########//
 
 		writePtr = vgaBufPtr + mapY*vgaBufPitch + mapX;

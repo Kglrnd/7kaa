@@ -1443,6 +1443,9 @@ int World::write_file(File* filePtr)
 {
 	//--------- save map -------------//
 
+	filePtr->file_put_short(max_x_loc);
+	filePtr->file_put_short(max_y_loc);
+
 	if( !filePtr->file_write(loc_matrix, max_x_loc*max_y_loc*sizeof(Location) ) )
 		return 0;
 
@@ -1481,6 +1484,13 @@ int World::write_file(File* filePtr)
 int World::read_file(File* filePtr)
 {
 	//-------- read in the map --------//
+
+	max_x_loc = filePtr->file_get_short();
+	max_y_loc = filePtr->file_get_short();
+
+	if( max_x_loc < MIN_WORLD_SIZE || max_x_loc > MAX_WORLD_SIZE ||
+		 max_y_loc < MIN_WORLD_SIZE || max_y_loc > MAX_WORLD_SIZE )
+		return 0;
 
 	loc_matrix = (Location*) mem_resize( loc_matrix, max_x_loc * max_y_loc
 					  * sizeof(Location) );

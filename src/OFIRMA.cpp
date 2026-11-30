@@ -551,7 +551,15 @@ void FirmArray::draw_dot()
 
 		firmBuild = firm_res.get_build(firmPtr->firm_build_id);
 
-		writePtr = vgaBufPtr + (MAP_Y1+firmPtr->loc_y1)*vgaBufPitch + (MAP_X1+firmPtr->loc_x1);
+		int mapX1, mapY1, mapX2, mapY2;		// whole firm plus shadow must be inside the mini map section
+
+		if( !world.map_matrix->map_xy(firmPtr->loc_x1, firmPtr->loc_y1, mapX1, mapY1) ||
+			 !world.map_matrix->map_xy(firmPtr->loc_x1+firmBuild->loc_width, firmPtr->loc_y1+firmBuild->loc_height, mapX2, mapY2) )
+		{
+			continue;
+		}
+
+		writePtr = vgaBufPtr + mapY1*vgaBufPitch + mapX1;
 
 		nationColor = info.game_date - firmPtr->last_attacked_date > 2 ?
 			nationColorArray[firmPtr->nation_recno] :

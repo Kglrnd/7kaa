@@ -181,7 +181,7 @@ void SeekPathReuse::deinit()
 //-------- Begin of function SeekPathReuse::init_reuse_node_matrix ---------//
 void SeekPathReuse::init_reuse_node_matrix()
 {
-	reuse_node_matrix = (short*) mem_add(sizeof(short)*MAX_WORLD_X_LOC*MAX_WORLD_Y_LOC/4);
+	reuse_node_matrix = (short*) mem_add(sizeof(short)*MAX_WORLD_SIZE*MAX_WORLD_SIZE/4);	// large enough for any world size
 }
 //--------- End of function SeekPathReuse::init_reuse_node_matrix ---------//
 

@@ -570,7 +570,15 @@ void TownArray::draw_dot()
 
 		townLayout = town_res.get_layout(townPtr->layout_id);
 
-		writePtr = vgaBufPtr + (MAP_Y1+townPtr->loc_y1)*vgaBufPitch + (MAP_X1+townPtr->loc_x1);
+		int mapX1, mapY1, mapX2, mapY2;		// whole town plus shadow must be inside the mini map section
+
+		if( !world.map_matrix->map_xy(townPtr->loc_x1, townPtr->loc_y1, mapX1, mapY1) ||
+			 !world.map_matrix->map_xy(townPtr->loc_x1+STD_TOWN_LOC_WIDTH, townPtr->loc_y1+STD_TOWN_LOC_HEIGHT, mapX2, mapY2) )
+		{
+			continue;
+		}
+
+		writePtr = vgaBufPtr + mapY1*vgaBufPitch + mapX1;
 
 		char shadowColor = (char) VGA_GRAY;
 		for( y=STD_TOWN_LOC_HEIGHT ; y>0 ; y--, writePtr+=vgaBufPitch-STD_TOWN_LOC_WIDTH )

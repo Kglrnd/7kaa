@@ -209,14 +209,8 @@ void SiteArray::draw_dot()
 
 		rawPtr = operator[](i);
 
-		mapX = MAP_X1 + rawPtr->map_x_loc;
-		mapY = MAP_Y1 + rawPtr->map_y_loc;
-
-		if( mapX == MAP_WIDTH-1 )
-			mapX = MAP_WIDTH-2;
-
-		if( mapY == MAP_HEIGHT-1 )
-			mapY = MAP_HEIGHT-2;
+		if( !world.map_matrix->map_dot_xy(rawPtr->map_x_loc, rawPtr->map_y_loc, mapX, mapY) )
+			continue;
 
 		// ###### begin Gilbert 2/9 #######//
 		writePtr = vgaBufPtr + mapY*vgaBufPitch + mapX;
