@@ -33,6 +33,7 @@ public:
 	int	race_attack_pct[MAX_RACE+1];			// attack damage of the race's soldiers in percent (indexed by race id)
 	int	race_armor[MAX_RACE+1];					// armor of the race's soldiers, CLASSIC = value of the game data
 	int	race_hit_points_pct[MAX_RACE+1];		// hit points of the race's soldiers in percent
+	int	race_special_attack_pct[MAX_RACE+1];	// damage of the soldiers' special attacks (those unlocked by combat level) in percent, on top of the attack value
 
 	int	soldier_armor;								// 1 = soldiers use their own armor, 0 = all units use the classic armor of 4
 

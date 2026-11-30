@@ -24,6 +24,8 @@
 //   <race>.attack     = <percent>    attack damage of the race's soldiers
 //   <race>.armor      = <armor>      armor of the race's soldiers
 //   <race>.hit_points = <percent>    hit points of the race's soldiers
+//   <race>.special_attack = <percent> damage of the special attacks a soldier
+//                                     learns with combat level (on top of .attack)
 //   soldier_armor     = 1|0          soldiers use their own armor
 //   persian_god.heal | .power_pray | .range
 //   phoenix.fire_damage | .building_damage | .fire_radius | .fire_interval | .exist_pray
@@ -61,6 +63,7 @@ void Balance::reset()
 		race_attack_pct[i] = 100;
 		race_armor[i] = CLASSIC;
 		race_hit_points_pct[i] = 100;
+		race_special_attack_pct[i] = 100;
 	}
 
 	soldier_armor = 0;
@@ -140,6 +143,8 @@ int Balance::load(const char *fileName)
 			race_armor[raceId] = value;
 		else if( raceId && !strcmp(dot+1, "hit_points") )
 			race_hit_points_pct[raceId] = value;
+		else if( raceId && !strcmp(dot+1, "special_attack") )
+			race_special_attack_pct[raceId] = value;
 		else if( !strcmp(key, "soldier_armor") )
 			soldier_armor = value;
 		else if( !strcmp(key, "persian_god.heal") )
@@ -185,14 +190,19 @@ void Balance::apply()
 
 			//------- attack damage -------//
 
-			if( race_attack_pct[raceId] != 100 )
+			for( int i=0 ; i<unitInfo->attack_count ; i++ )
 			{
-				for( int i=0 ; i<unitInfo->attack_count ; i++ )
-				{
-					AttackInfo* attackInfo = unit_res.get_attack_info(unitInfo->first_attack + i);
+				AttackInfo* attackInfo = unit_res.get_attack_info(unitInfo->first_attack + i);
 
-					attackInfo->attack_damage = (uint8_t) MIN(255, (attackInfo->attack_damage * race_attack_pct[raceId] + 50) / 100);
-					attackInfo->pierce_damage = (uint8_t) MIN(255, (attackInfo->pierce_damage * race_attack_pct[raceId] + 50) / 100);
+				// special attacks are those that need a combat level
+				int pct = race_attack_pct[raceId];
+				if( attackInfo->combat_level > 0 )
+					pct = pct * race_special_attack_pct[raceId] / 100;
+
+				if( pct != 100 )
+				{
+					attackInfo->attack_damage = (uint8_t) MIN(255, (attackInfo->attack_damage * pct + 50) / 100);
+					attackInfo->pierce_damage = (uint8_t) MIN(255, (attackInfo->pierce_damage * pct + 50) / 100);
 				}
 			}
 

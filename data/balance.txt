@@ -8,6 +8,8 @@
 #   <race>.attack     = attack damage of the race's soldiers in percent
 #   <race>.armor      = armor of the race's soldiers (with soldier_armor = 1)
 #   <race>.hit_points = hit points of the race's soldiers in percent
+#   <race>.special_attack = damage of the special attacks learnt with
+#                      combat level in percent, on top of .attack
 #
 # Measure the effect with tools/duel-matrix.sh (see tools/README).
 
@@ -35,7 +37,7 @@ soldier_armor = 1
 
 norman.attack   = 85
 maya.attack     = 88
-greek.attack    = 73
+greek.attack    = 65
 viking.attack   = 88
 persian.attack  = 135
 chinese.attack  = 100
@@ -43,6 +45,19 @@ japanese.attack = 84
 egyptian.attack = 118
 mughul.attack   = 100
 zulu.attack     = 113
+
+#--------------------------------------------------------------------#
+# Special attacks
+#
+# Soldiers learn special attacks with combat level (Greek combos at 30
+# and 60, Japanese strike at 55, Viking axe blow at 50, ...). The Greek
+# combos only do 4 damage in the game data, so Greeks won 87% of their
+# duels at combat level 20 but only 20% at level 100 (Japanese beat them
+# 20 of 20 from level 50 on). Weaker basic attack, stronger combos:
+# level 20/50/80/100 now about 65/77/44/43%.
+#--------------------------------------------------------------------#
+
+greek.special_attack = 190	# percent, on top of greek.attack
 
 #--------------------------------------------------------------------#
 # Persian god, the Lord of Healing
