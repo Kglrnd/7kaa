@@ -95,8 +95,11 @@ int Nation::think_propose_offensive_pact()
 
 		NationRelation* nationRelation = get_relation(i);
 
-		if( nationRelation->status != NATION_HOSTILE && !nationRelation->ai_secret_attack )
+		if( nationRelation->status != NATION_HOSTILE && !nationRelation->ai_secret_attack &&
+			 !ai_goal_is_target(i) )
+		{
 			continue;
+		}
 
 		//--- an honest kingdom does not plan a war against a nation it has a running treaty with ---//
 
@@ -115,10 +118,13 @@ int Nation::think_propose_offensive_pact()
 	if( !targetNationRecno )
 		return 0;
 
-	//--- only look for help if the target is too strong for us alone ---//
+	//--- only look for help if the target is too strong for us alone (toppling the leader always needs allies) ---//
 
-	if( targetMilitary * 100 < military_rank_rating() * (110 + pref_military_courage/2) )		// 110% to 160% of our military
+	if( targetMilitary * 100 < military_rank_rating() * (110 + pref_military_courage/2) &&		// 110% to 160% of our military
+		 !(ai_goal == AI_GOAL_TOPPLE && ai_goal_target == targetNationRecno) )
+	{
 		return 0;
+	}
 
 	//------------- find the best partner -------------//
 

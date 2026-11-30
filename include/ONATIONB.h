@@ -149,6 +149,8 @@ struct NationRelation			// many-to-many relationships between nations
 	char	offensive_pact_target;			// nation recno that we and this nation attack together, 0 = no offensive pact
 	int	offensive_pact_expiry_date;	// the date the offensive pact ends
 
+	int	contact_date;						// the date contact was established
+
 	int	treaty_days_left()				{ return treaty_expiry_date ? treaty_expiry_date - info.game_date : 0; }
 
 	char	contact_msg_flag;										// used only in multiplayer

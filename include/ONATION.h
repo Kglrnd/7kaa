@@ -173,6 +173,28 @@ class  Town;
 class  Spy;
 struct TalkMsg;
 
+//------- AI archetypes: coherent personalities (OAI_GOAL.cpp) -------//
+
+enum { AI_ARCHETYPE_NONE,
+		 AI_ARCHETYPE_CONQUEROR,		// strong army, wars of conquest
+		 AI_ARCHETYPE_TRADER,			// economy and trade, many treaties
+		 AI_ARCHETYPE_BUILDER,			// compact, well defended realm, grows peacefully
+		 AI_ARCHETYPE_SCHEMER,			// spies, alliances against the strongest, breaks treaties when it pays
+		 MAX_AI_ARCHETYPE };
+
+//------- AI long-term goals, each followed for several years -------//
+
+enum { AI_GOAL_NONE,
+		 AI_GOAL_EXPAND,		// grow: capture independent towns, settle
+		 AI_GOAL_ARM,			// build up the army before a war
+		 AI_GOAL_CONQUER,		// conquer the towns of the target kingdom
+		 AI_GOAL_TRADE,		// become a trade power
+		 AI_GOAL_SECURE,		// peace treaties with the neighbours, secure the realm
+		 AI_GOAL_TOPPLE,		// bring down the leading kingdom with allies and spies
+		 MAX_AI_GOAL };
+
+enum { AI_GOAL_PREF_COUNT = 6 };	// personality values a goal shifts while it runs
+
 #pragma pack(1)
 class Nation : public NationBase
 {
@@ -284,6 +306,18 @@ public:
 	char			pref_unit_chase_distance;
 	char			pref_repair_concern;
 	char			pref_scout;
+
+	//------- archetype and long-term goal (OAI_GOAL.cpp) -------//
+
+	char			ai_archetype;						// AI_ARCHETYPE_xxx
+	char			ai_goal;								// AI_GOAL_xxx, the long-term goal followed now
+	char			ai_goal_target;					// the target kingdom of the goal, 0 = none
+	int			ai_goal_start_date;
+	int			ai_goal_end_date;					// the goal is given up when it is not reached by then
+	int			ai_goal_start_value;				// what the goal measures, at its start
+	char			ai_goal_pref_delta[AI_GOAL_PREF_COUNT];	// personality shifts applied for the goal, undone at its end
+	char			ai_last_goal;						// the previous goal and whether it succeeded
+	char			ai_last_goal_success;
 
 	//------- AI action vars --------//
 
@@ -594,6 +628,27 @@ public:
 	int 			think_give_tribute_aid(TalkMsg* rejectedMsg);
 	int			think_request_surrender();
 	int			think_propose_offensive_pact();
+
+	//------- archetype and long-term goal (OAI_GOAL.cpp) -------//
+
+	void			init_archetype();
+	void			think_long_term_goal();
+	int			ai_goal_attack_bonus(int nationRecno);		// rating bonus for attacking this kingdom
+	int			ai_goal_is_peaceful();							// whether the goal forbids starting new wars
+	int			ai_goal_is_target(int nationRecno);
+	int			nation_distance(int nationRecno);				// distance between the nearest towns, 0x7FFF if not reachable by land
+	int			is_archetype_known_by(int viewingNationRecno);
+	int			is_goal_known_by(int viewingNationRecno);
+	const char*	archetype_str();
+	const char*	goal_str();
+	static const char* archetype_name(int archetype);		// short names for the AI log
+	static const char* goal_name(int goal);
+	int			think_goal_choose_conquer_target();
+	int			ai_goal_check_end();
+	int			trade_income();
+	void			start_goal(int goal, int target, int years, int startValue);
+	void			end_goal(const char* result);
+	void			apply_goal_prefs(int sign);
 
 	int			ai_treaty_years(int withNationRecno);
 	int			ai_max_spy_count();

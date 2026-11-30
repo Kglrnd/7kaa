@@ -538,6 +538,41 @@ static void disp_nation_info()
 
 		font_san.field( x1, y+=16, nationRelation->duration_of_status_str(), x2, nationRelation->status_duration_str(), x3, INFO_REPAINT, "STATTIME" );
 
+		//--- character and aim of an AI kingdom: known after two years of contact or through spies ---//
+
+		if( nationPtr->is_ai() )
+		{
+			// TRANSLATORS: Character of <King>'s Kingdom
+			str = _("Character of %s's Kingdom");
+			snprintf( xstr, MAX_STR_LEN+1, str, nationPtr->king_name(1) );
+
+			font_san.put_field( x1, y+=16, xstr, x2,
+				nationPtr->is_archetype_known_by(info.viewing_nation_recno) ? nationPtr->archetype_str() : _("Unknown") );
+
+			// TRANSLATORS: Aim of <King>'s Kingdom
+			str = _("Aim of %s's Kingdom");
+			snprintf( xstr, MAX_STR_LEN+1, str, nationPtr->king_name(1) );
+
+			String aimStr;
+
+			if( nationPtr->is_goal_known_by(info.viewing_nation_recno) )
+			{
+				aimStr = nationPtr->goal_str();
+
+				if( nationPtr->ai_goal_target && !nation_array.is_deleted(nationPtr->ai_goal_target) )
+				{
+					aimStr += ": ";
+					aimStr += nation_array[nationPtr->ai_goal_target]->nation_name();
+				}
+			}
+			else
+			{
+				aimStr = _("Unknown");
+			}
+
+			font_san.put_field( x1, y+=16, xstr, x2, aimStr );
+		}
+
 		//------- display the allow_attack field --------//
 
 		// TRANSLATORS: Allow Your Units to Attack <Kings>'s Kingdom

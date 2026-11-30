@@ -1272,6 +1272,9 @@ void Firm::establish_contact_with_player()
 
 				if( !remote.is_enable() )
 				{
+					if( !relation->has_contact )
+						relation->contact_date = info.game_date;
+
 					relation->has_contact = 1;
 				}
 				else

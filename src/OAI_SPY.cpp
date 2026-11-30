@@ -69,8 +69,11 @@ int Nation::ai_should_spy_on(int nationRecno)
 
 	NationRelation* nationRelation = get_relation(nationRecno);
 
-	if( nationRelation->status == NATION_HOSTILE || nationRelation->ai_secret_attack )
+	if( nationRelation->status == NATION_HOSTILE || nationRelation->ai_secret_attack ||
+		 ai_goal_is_target(nationRecno) )
+	{
 		return 1;
+	}
 
 	//--- tense or neutral: only against nations we don't like (spy-minded rulers are less picky) ---//
 

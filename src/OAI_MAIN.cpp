@@ -221,6 +221,8 @@ void Nation::init_personalty()
 	pref_unit_chase_distance  = 15+misc.random(15);
 	pref_repair_concern       = misc.random(101);
 	pref_scout		  = misc.random(101);
+
+	init_archetype();		// coherent values for the kingdom's archetype
 }
 //---------- End of function Nation::init_personalty --------//
 
@@ -316,6 +318,11 @@ void Nation::process_ai()
 
 	if( info.game_date%360 == nation_recno%360 )
 		ai_improve_relation();
+
+	//------ check the long-term goal once a month ------//
+
+	if( info.game_date%30 == nation_recno%30 )
+		think_long_term_goal();
 
 	//------ think about surrendering -------//
 

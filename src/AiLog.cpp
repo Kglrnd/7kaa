@@ -157,10 +157,10 @@ void AiLog::game_start()
 		Nation *n = nation_array[i];
 
 		event(i, "NATION",
-			"race=%s ai=%d military_dev=%d economic_dev=%d peacefulness=%d courage=%d"
+			"race=%s ai=%d archetype=%s military_dev=%d economic_dev=%d peacefulness=%d courage=%d"
 			" force_projection=%d trading=%d allying=%d honesty=%d forgiveness=%d"
 			" spy=%d use_marine=%d attack_monster=%d cash_reserve=%d",
-			race_res[n->race_id]->name, n->is_ai(),
+			race_res[n->race_id]->name, n->is_ai(), Nation::archetype_name(n->ai_archetype),
 			n->pref_military_development, n->pref_economic_development,
 			n->pref_peacefulness, n->pref_military_courage,
 			n->pref_force_projection, n->pref_trading_tendency,
@@ -207,13 +207,14 @@ void AiLog::yearly_snapshot()
 		event(i, "STATS",
 			"pop=%d towns=%d firms=%d units=%d generals=%d ships=%d spies=%d"
 			" cash=%.0f food=%.0f reputation=%.0f rank_pop=%d rank_mil=%d"
-			" rank_eco=%d rank_overall=%d at_war=%d relations=%s",
+			" rank_eco=%d rank_overall=%d at_war=%d goal=%s goal_target=%d relations=%s",
 			n->all_population(), count_towns(i), n->total_firm_count,
 			n->total_unit_count, n->total_general_count, n->total_ship_count,
 			n->total_spy_count, n->cash, n->food, n->reputation,
 			n->population_rank_rating(), n->military_rank_rating(),
 			n->economic_rank_rating(), n->overall_rank_rating(),
-			n->is_at_war(), relStr[0] ? relStr : "none");
+			n->is_at_war(), Nation::goal_name(n->ai_goal), n->ai_goal_target,
+			relStr[0] ? relStr : "none");
 	}
 
 	//------- world: plants, and how many of them block a passage -------//

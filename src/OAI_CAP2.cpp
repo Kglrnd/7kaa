@@ -29,6 +29,7 @@
 #include <OFIRMALL.h>
 #include <OTALKRES.h>
 #include <ONATION.h>
+#include <ConfigAdv.h>
 
 //--------- Begin of function Nation::think_capture_new_enemy_town --------//
 //
@@ -299,6 +300,9 @@ Town* Nation::think_capture_enemy_town_target(Town* capturerTown)
 		else if( nationRelation->ai_relation_level < 10 )			// even if the relation is not hostile, if the ai_relation_level is < 10, attack anyway
 			rc = 1;
 
+		else if( ai_goal_is_target(targetTown->nation_recno) && nationRelation->ai_secret_attack )		// the target of our long-term goal
+			rc = 1;
+
 		else if( nationRelation->status <= NATION_NEUTRAL &&
 			 targetTown->nation_recno == nation_array.max_overall_nation_recno &&		// if this is our biggest enemy
 			 nationRelation->ai_relation_level < 30 )
@@ -349,9 +353,14 @@ Town* Nation::think_capture_enemy_town_target(Town* capturerTown)
 
 		curRating += 2 * (ourMilitary - nation_array[targetTown->nation_recno]->military_rank_rating());
 
-		//-- AI Aggressive is set above Low, than the AI will try to capture the player's town first ---//
+		//--- the target of our long-term goal comes first ---//
 
-		if( !targetTown->ai_town )
+		if( ai_goal_is_target(targetTown->nation_recno) )
+			curRating += 100;
+
+		//-- classic: AI Aggressive is set above Low, than the AI will try to capture the player's town first ---//
+
+		if( !targetTown->ai_town && config_adv.ai_human_bias )
 		{
 			if( game.game_mode == GAME_TUTORIAL )		// next attack the player in a tutorial game
 			{

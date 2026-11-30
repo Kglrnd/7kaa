@@ -10684,3 +10684,44 @@ msgstr "Sie übernehmen $%d Schulden vom Königreich %s%s."
 #, c-format
 msgid "You take over the treasury of $%d of %s's Kingdom%s."
 msgstr "Sie übernehmen die Staatskasse von $%d des Königreichs %s%s."
+
+msgid "Conqueror"
+msgstr "Eroberer"
+
+msgid "Builder"
+msgstr "Baumeister"
+
+msgid "Schemer"
+msgstr "Intrigant"
+
+msgid "Expand the Kingdom"
+msgstr "Reich ausdehnen"
+
+msgid "Build up the Army"
+msgstr "Armee aufrüsten"
+
+msgid "Conquer a Kingdom"
+msgstr "Ein Königreich erobern"
+
+msgid "Become a Trade Power"
+msgstr "Handelsmacht werden"
+
+msgid "Secure the Realm"
+msgstr "Reich sichern"
+
+msgid "Bring Down the Leader"
+msgstr "Den Führenden stürzen"
+
+msgid "None"
+msgstr "Keines"
+
+msgid "Unknown"
+msgstr "Unbekannt"
+
+#, c-format
+msgid "Character of %s's Kingdom"
+msgstr "Wesen des Königreichs %s"
+
+#, c-format
+msgid "Aim of %s's Kingdom"
+msgstr "Ziel des Königreichs %s"

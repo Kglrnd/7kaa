@@ -936,6 +936,10 @@ int Nation::think_secret_attack()
 			}
 		}
 
+		//--- the long-term goal: focus on its target, no new wars while arming, trading or securing ---//
+
+		curRating += ai_goal_attack_bonus(i);
+
 		//----- if the secret attack is already on -----//
 
 		if( nationRelation->ai_secret_attack )

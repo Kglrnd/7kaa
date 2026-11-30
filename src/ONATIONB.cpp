@@ -318,6 +318,9 @@ void NationBase::init_relation(int relationNationRecno)
 	else
 		nationRelation->has_contact = relationNationRecno==nation_recno || config.explore_whole_map;              // if the map is blackened out, no contact in the beginning
 
+	if( nationRelation->has_contact )
+		nationRelation->contact_date = info.game_date;
+
 	nationRelation->trade_treaty = relationNationRecno==nation_recno;
 
 	nationRelation->status       		 = NATION_NEUTRAL;
@@ -1425,8 +1428,17 @@ void NationBase::set_trade_treaty(int nationRecno, char treatyFlag)
 //
 void NationBase::establish_contact(int nationRecno)
 {
-	get_relation(nationRecno)->has_contact = 1;
-	nation_array[nationRecno]->get_relation(nation_recno)->has_contact = 1;
+	NationRelation* ourRelation   = get_relation(nationRecno);
+	NationRelation* theirRelation = nation_array[nationRecno]->get_relation(nation_recno);
+
+	if( !ourRelation->has_contact )
+		ourRelation->contact_date = info.game_date;
+
+	if( !theirRelation->has_contact )
+		theirRelation->contact_date = info.game_date;
+
+	ourRelation->has_contact = 1;
+	theirRelation->has_contact = 1;
 }
 //------- End of function NationBase::establish_contact -------//
 

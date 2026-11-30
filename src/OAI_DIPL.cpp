@@ -653,6 +653,11 @@ int Nation::think_declare_war()
 	NationRelation* nationRelation;
 	int rc=0;
 
+	//---- no new wars while the long-term goal is a peaceful one ----//
+
+	if( ai_goal_is_peaceful() )
+		return 0;
+
 	//---- don't declare a new war if we already has enemies ---//
 
 	int i;
@@ -663,6 +668,21 @@ int Nation::think_declare_war()
 
 		if( get_relation(i)->status == NATION_HOSTILE )
 			return 0;
+	}
+
+	//---- conquest goal: declare war on its target ----//
+
+	if( ai_goal == AI_GOAL_CONQUER && ai_goal_target &&
+		 !nation_array.is_deleted(ai_goal_target) &&
+		 get_relation(ai_goal_target)->has_contact &&
+		 (!is_treaty_binding(ai_goal_target) || pref_honesty < 30) &&
+		 ai_should_spend_war(nation_array[ai_goal_target]->military_rank_rating()) )
+	{
+		if( should_diplomacy_retry(TALK_DECLARE_WAR, ai_goal_target) )
+		{
+			talk_res.ai_send_talk_msg(ai_goal_target, nation_recno, TALK_DECLARE_WAR);
+			return 1;
+		}
 	}
 
 	//------------------------------------------------//

@@ -44,11 +44,24 @@ ev == "ATTACK" {
 
 ev == "PLAN_ATTACK" { plans++; if( kv["target_human"] == 1 ) plans_human++ }
 ev == "CAPTURE"     { captures++; if( kv["started"] == 1 ) captures_started++ }
-ev == "SURRENDER"   { surrenders++ }
-ev == "DEFEATED"    { defeats++ }
+ev == "SURRENDER"   { surrenders++; arch_defeated[arch[FILENAME, $2]]++ }
+ev == "DEFEATED"    { defeats++; arch_defeated[arch[FILENAME, $2]]++ }
 ev == "UNITE_AGAINST" { unites++ }
 
-ev == "NATION" { nations_total++ }
+ev == "NATION" {
+	nations_total++
+	arch[FILENAME, $2] = kv["archetype"]
+	if( kv["ai"] == 1 ) arch_count[kv["archetype"]]++
+}
+
+ev == "GOAL"     { goal_started[kv["archetype"] " " kv["goal"]]++; goal_total[kv["goal"]]++ }
+ev == "GOAL_END" { goal_result[kv["goal"] " " kv["result"]]++ }
+
+ev == "FINAL" {
+	a = arch[FILENAME, $2]
+	final_sum[a] += kv["rank_overall"]; final_n[a]++
+	if( kv["rank_overall"] > best_rank[FILENAME] ) { best_rank[FILENAME] = kv["rank_overall"]; best_arch[FILENAME] = a }
+}
 
 ev == "TREATY"         { treaty[kv["type"] " " kv["years"] "y"]++; treaties++ }
 ev == "TREATY_EXPIRED" { expired++ }
@@ -109,6 +122,19 @@ END {
 	print "Plants (average over games): year, plants, blocking a passage, next to buildings"
 	for( y = w_first ; y <= w_last ; y += 5 )
 		if( w_n[y] ) printf "  %d  %7.0f  %6.0f  %6.0f\n", y, w_plants[y]/w_n[y], w_block[y]/w_n[y], w_near[y]/w_n[y]
+	print ""
+
+	print "Archetypes: kingdoms, defeated or surrendered, survived to the end, avg final overall rank, leading at the end"
+	for( f in best_arch ) arch_won[best_arch[f]]++
+	for( a in arch_count )
+		printf "  %-10s %5d  %5d  %5d   %5.1f   %4d\n", a, arch_count[a], arch_defeated[a], final_n[a], final_n[a] ? final_sum[a] / final_n[a] : 0, arch_won[a]
+	print ""
+
+	print "Long-term goals: started per game, results (success/timeout/fail/target_gone)"
+	for( g in goal_total )
+		printf "  %-8s %s   %4d / %4d / %4d / %4d\n", g, per(goal_total[g]), goal_result[g " success"], goal_result[g " timeout"], goal_result[g " fail"], goal_result[g " target_gone"]
+	print "  by archetype:"
+	for( k in goal_started ) printf "    %-20s %s\n", k, per(goal_started[k])
 	print ""
 
 	print "Diplomacy: sent / answered / accepted"

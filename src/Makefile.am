@@ -28,6 +28,7 @@ bin_PROGRAMS = 7kaa
 	OAI_MILI.cpp \
 	OAI_MONS.cpp \
 	OAI_PACT.cpp \
+	OAI_GOAL.cpp \
 	OAI_QUER.cpp \
 	OAI_SEEK.cpp \
 	OAI_SPY.cpp \

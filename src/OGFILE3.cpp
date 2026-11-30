@@ -1494,6 +1494,7 @@ static void visit_nation_relation(Visitor *v, NationRelation *nr, int talkTypeCo
 		visit<int32_t>(v, &nr->treaty_expiry_date);
 		visit<int8_t>(v, &nr->offensive_pact_target);
 		visit<int32_t>(v, &nr->offensive_pact_expiry_date);
+		visit<int32_t>(v, &nr->contact_date);
 	}
 }
 
@@ -1897,6 +1898,15 @@ static void visit_nation(Visitor *v, Nation *nat)
 	visit<int8_t>(v, &nat->pref_unit_chase_distance);
 	visit<int8_t>(v, &nat->pref_repair_concern);
 	visit<int8_t>(v, &nat->pref_scout);
+	visit<int8_t>(v, &nat->ai_archetype);
+	visit<int8_t>(v, &nat->ai_goal);
+	visit<int8_t>(v, &nat->ai_goal_target);
+	visit<int32_t>(v, &nat->ai_goal_start_date);
+	visit<int32_t>(v, &nat->ai_goal_end_date);
+	visit<int32_t>(v, &nat->ai_goal_start_value);
+	visit_array<int8_t>(v, nat->ai_goal_pref_delta, AI_GOAL_PREF_COUNT);
+	visit<int8_t>(v, &nat->ai_last_goal);
+	visit<int8_t>(v, &nat->ai_last_goal_success);
 	visit<int16_t>(v, &nat->ai_capture_enemy_town_recno);
 	visit<int32_t>(v, &nat->ai_capture_enemy_town_plan_date);
 	visit<int32_t>(v, &nat->ai_capture_enemy_town_start_attack_date);
@@ -1913,7 +1923,7 @@ static void visit_nation(Visitor *v, Nation *nat)
 	visit<int16_t>(v, &nat->lead_attack_camp_recno);
 }
 
-enum { NATION_RECORD_SIZE = 2327 };		// 2.15.6: 2202, + timed treaties
+enum { NATION_RECORD_SIZE = 2378 };		// 2.15.6: 2202, + timed treaties, + archetype and goals
 
 //--------- Begin of function Nation::write_file ---------//
 //
