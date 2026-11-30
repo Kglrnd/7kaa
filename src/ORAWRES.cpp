@@ -31,6 +31,11 @@
 #include <OF_MINE.h>
 #include <OF_MARK.h>
 #include <ORAWRES.h>
+#include <OTOWN.h>
+#include <ONATION.h>
+#include <AiLog.h>
+#include <ConfigAdv.h>
+#include <math.h>
 #include "gettext.h"
 
 
@@ -68,6 +73,8 @@ void RawRes::init()
 	//------- load database information --------//
 
 	load_all_info();
+
+	init_prices();
 
 	init_flag=1;
 }
@@ -293,3 +300,255 @@ const char *RawRes::product_name(int rawId)
 	return _(product_name_str[rawId-1]);
 }
 //---------- End of function RawRes::product_name -----------//
+
+
+//------- Begin of function RawRes::init_prices -------//
+
+void RawRes::init_prices()
+{
+	for( int i=0 ; i<MAX_RAW ; i++ )
+	{
+		raw_price_factor[i] = last_raw_price_factor[i] = 1.0f;
+		raw_supply_ratio[i] = 1.0f;
+	}
+
+	for( int i=0 ; i<MAX_PRODUCT ; i++ )
+	{
+		product_price_factor[i] = last_product_price_factor[i] = 1.0f;
+		product_supply_ratio[i] = 1.0f;
+	}
+
+	for( int i=0 ; i<MAX_RAW+MAX_PRODUCT ; i++ )
+	{
+		for( int j=0 ; j<PRICE_HISTORY_MONTHS ; j++ )
+			price_history[i][j] = 1.0f;
+	}
+}
+//------- End of function RawRes::init_prices -------//
+
+
+//------- Begin of function RawRes::next_month -------//
+
+void RawRes::next_month()
+{
+	update_prices();
+}
+//------- End of function RawRes::next_month -------//
+
+
+//------- Begin of static function price_from_ratio -------//
+//
+// The target price factor for a supply/demand ratio. The usual ratio
+// keeps the classic price, oversupply lowers it, shortage raises it.
+//
+// <float> normalRatio - the usual ratio (RAW_NORMAL_SUPPLY_RATIO,
+//                        PRODUCT_NORMAL_SUPPLY_RATIO)
+//
+static float price_from_ratio(float supplyRatio, float normalRatio)
+{
+	float factor = powf( normalRatio / MAX(supplyRatio, 0.01f), 1.5f );		// 1.5: booms and slumps
+
+	return MAX( 0.25f, MIN(factor, 3.0f) );
+}
+//------- End of static function price_from_ratio -------//
+
+
+//------- Begin of function RawRes::update_prices -------//
+//
+// Called once a month. Measures the world-wide supply and demand of each
+// raw material and product and moves the prices towards the balance.
+//
+// Products: supply = last month's production of all factories plus a
+//           sixth of all stocks; demand = what all towns linked to a
+//           market want to buy in a month.
+// Raw:      supply = last month's output of all mines plus a sixth of
+//           all stocks; demand = what all factories could process in a
+//           month.
+//
+void RawRes::update_prices()
+{
+	float rawSupply[MAX_RAW], rawStock[MAX_RAW], rawDemand[MAX_RAW];
+	float productSupply[MAX_PRODUCT], productStock[MAX_PRODUCT], productDemand[MAX_PRODUCT];
+
+	memset( rawSupply, 0, sizeof(rawSupply) );
+	memset( rawStock, 0, sizeof(rawStock) );
+	memset( rawDemand, 0, sizeof(rawDemand) );
+	memset( productSupply, 0, sizeof(productSupply) );
+	memset( productStock, 0, sizeof(productStock) );
+	memset( productDemand, 0, sizeof(productDemand) );
+
+	//------- supply and stocks of mines, factories and markets -------//
+
+	for( int firmRecno=firm_array.size() ; firmRecno>0 ; firmRecno-- )
+	{
+		if( firm_array.is_deleted(firmRecno) )
+			continue;
+
+		Firm* firmPtr = firm_array[firmRecno];
+
+		if( firmPtr->firm_id == FIRM_MINE )
+		{
+			FirmMine* firmMine = (FirmMine*) firmPtr;
+
+			if( firmMine->raw_id )
+			{
+				rawSupply[firmMine->raw_id-1] += firmMine->last_month_production;
+				rawStock[firmMine->raw_id-1]  += firmMine->stock_qty;
+			}
+		}
+		else if( firmPtr->firm_id == FIRM_FACTORY )
+		{
+			FirmFactory* firmFactory = (FirmFactory*) firmPtr;
+
+			if( firmFactory->product_raw_id )
+			{
+				int i = firmFactory->product_raw_id-1;
+
+				productSupply[i] += firmFactory->last_month_production;
+				productStock[i]  += firmFactory->stock_qty;
+				rawStock[i]      += firmFactory->raw_stock_qty;
+
+				//--- what the factory could process in a month (see FirmFactory::production) ---//
+
+				rawDemand[i] += (float) 20 * firmFactory->productivity / 100 * 30 / PROCESS_GOODS_INTERVAL;
+			}
+		}
+		else if( firmPtr->firm_id == FIRM_MARKET )
+		{
+			MarketGoods* marketGoods = ((FirmMarket*)firmPtr)->market_goods_array;
+
+			for( int j=0 ; j<MAX_MARKET_GOODS ; j++, marketGoods++ )
+			{
+				if( marketGoods->product_raw_id )
+					productStock[marketGoods->product_raw_id-1] += marketGoods->stock_qty;
+
+				else if( marketGoods->raw_id )
+					rawStock[marketGoods->raw_id-1] += marketGoods->stock_qty;
+			}
+		}
+	}
+
+	//------- demand of towns linked to a market -------//
+
+	for( int townRecno=town_array.size() ; townRecno>0 ; townRecno-- )
+	{
+		if( town_array.is_deleted(townRecno) )
+			continue;
+
+		Town* townPtr = town_array[townRecno];
+
+		int hasMarket = 0;
+
+		for( int j=0 ; j<townPtr->linked_firm_count ; j++ )
+		{
+			if( firm_array[townPtr->linked_firm_array[j]]->firm_id == FIRM_MARKET )
+			{
+				hasMarket = 1;
+				break;
+			}
+		}
+
+		if( !hasMarket )
+			continue;
+
+		float townDemand = (float) townPtr->jobless_population * PEASANT_GOODS_MONTH_DEMAND
+								 + (float) townPtr->worker_population() * WORKER_GOODS_MONTH_DEMAND;
+
+		for( int i=0 ; i<MAX_PRODUCT ; i++ )
+			productDemand[i] += townDemand * demand_factor(i+1);
+	}
+
+	//------- move the prices towards the balance -------//
+
+	const float STOCK_SHARE = 1.0f / 6;		// stocks count as supply spread over half a year
+	const float PRICE_SPEED = config_adv.dynamic_prices ? 0.2f : 0.0f;		// the share of the way to the target price per month, 0 = classic fixed prices
+
+	for( int i=0 ; i<MAX_RAW ; i++ )
+	{
+		last_raw_price_factor[i] = raw_price_factor[i];
+
+		if( rawDemand[i] > 0 )
+		{
+			raw_supply_ratio[i] = (rawSupply[i] + rawStock[i] * STOCK_SHARE) / rawDemand[i];
+			raw_price_factor[i] += (price_from_ratio(raw_supply_ratio[i], RAW_NORMAL_SUPPLY_RATIO) - raw_price_factor[i]) * PRICE_SPEED;
+		}
+	}
+
+	for( int i=0 ; i<MAX_PRODUCT ; i++ )
+	{
+		last_product_price_factor[i] = product_price_factor[i];
+
+		if( productDemand[i] > 0 )
+		{
+			product_supply_ratio[i] = (productSupply[i] + productStock[i] * STOCK_SHARE) / productDemand[i];
+			product_price_factor[i] += (price_from_ratio(product_supply_ratio[i], PRODUCT_NORMAL_SUPPLY_RATIO) - product_price_factor[i]) * PRICE_SPEED;
+		}
+	}
+
+	//------- price history for the market price report -------//
+
+	for( int i=0 ; i<MAX_RAW+MAX_PRODUCT ; i++ )
+	{
+		memmove( price_history[i], price_history[i]+1, sizeof(float) * (PRICE_HISTORY_MONTHS-1) );
+
+		price_history[i][PRICE_HISTORY_MONTHS-1] = i < MAX_RAW ? raw_price_factor[i] : product_price_factor[i-MAX_RAW];
+	}
+
+	AI_LOG(0, "PRICES",
+		"raw1=%d raw2=%d raw3=%d prod1=%d prod2=%d prod3=%d"
+		" raw_ratio1=%d raw_ratio2=%d raw_ratio3=%d prod_ratio1=%d prod_ratio2=%d prod_ratio3=%d",		// all in percent
+		(int)(raw_price_factor[0]*100), (int)(raw_price_factor[1]*100), (int)(raw_price_factor[2]*100),
+		(int)(product_price_factor[0]*100), (int)(product_price_factor[1]*100), (int)(product_price_factor[2]*100),
+		(int)(raw_supply_ratio[0]*100), (int)(raw_supply_ratio[1]*100), (int)(raw_supply_ratio[2]*100),
+		(int)(product_supply_ratio[0]*100), (int)(product_supply_ratio[1]*100), (int)(product_supply_ratio[2]*100));
+}
+//------- End of function RawRes::update_prices -------//
+
+
+//------- Begin of function RawRes::raw_price -------//
+
+float RawRes::raw_price(int rawId)
+{
+	return RAW_PRICE * raw_price_factor[rawId-1];
+}
+
+float RawRes::product_price(int rawId)
+{
+	return PRODUCT_PRICE * product_price_factor[rawId-1];
+}
+
+float RawRes::consumer_price(int rawId)
+{
+	return CONSUMER_PRICE * product_price_factor[rawId-1];
+}
+//------- End of function RawRes::raw_price -------//
+
+
+//------- Begin of function RawRes::demand_factor -------//
+//
+// Towns buy less of expensive products and more of cheap ones:
+// 3x price -> 0.6x demand, 0.25x price -> 1.5x demand.
+//
+float RawRes::demand_factor(int rawId)
+{
+	float factor = 1.0f / sqrtf( product_price_factor[rawId-1] );
+
+	return MAX( 0.6f, MIN(factor, 1.5f) );
+}
+//------- End of function RawRes::demand_factor -------//
+
+
+//------- Begin of function RawRes::local_price_factor -------//
+//
+// An empty market sells 25% dearer, a full one 25% cheaper.
+//
+float RawRes::local_price_factor(float stockQty, float maxStockQty)
+{
+	if( maxStockQty <= 0 || !config_adv.dynamic_prices )
+		return 1.0f;
+
+	float fill = MAX( 0.0f, MIN(stockQty / maxStockQty, 1.0f) );
+
+	return 1.25f - 0.5f * fill;
+}
+//------- End of function RawRes::local_price_factor -------//

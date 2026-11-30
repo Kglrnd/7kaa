@@ -121,6 +121,31 @@ public:
 
 	RawInfo* operator[](int rawId);      // pass rawId  as recno
 
+	//------- world market: prices vary with supply and demand -------//
+
+	float		raw_price_factor[MAX_RAW];					// 0.25 to 3.0 times the classic price
+	float		product_price_factor[MAX_PRODUCT];
+	float		last_raw_price_factor[MAX_RAW];			// a month ago, for the trend
+	float		last_product_price_factor[MAX_PRODUCT];
+	float		raw_supply_ratio[MAX_RAW];					// supply / demand of the last month
+	float		product_supply_ratio[MAX_PRODUCT];
+
+	enum { PRICE_HISTORY_MONTHS = 24 };
+	float		price_history[MAX_RAW+MAX_PRODUCT][PRICE_HISTORY_MONTHS];	// monthly price factors, raw materials first, the last one is the newest
+
+	static constexpr float RAW_NORMAL_SUPPLY_RATIO     = 3.2f;		// the usual supply/demand ratios, measured over many AI games:
+	static constexpr float PRODUCT_NORMAL_SUPPLY_RATIO = 1.5f;		// mines always keep large stocks, so raw materials are more plentiful
+
+	void		init_prices();
+	void		next_month();
+	void		update_prices();
+
+	float		raw_price(int rawId);						// price per unit of a raw material between kingdoms
+	float		product_price(int rawId);					// price per unit of a product between kingdoms
+	float		consumer_price(int rawId);					// price per unit of a product sold to towns
+	float		demand_factor(int rawId);					// towns buy less of expensive products
+	static float local_price_factor(float stockQty, float maxStockQty);	// a full market sells cheaper, an empty one dearer
+
 private:
 	void 		load_all_info();
 };

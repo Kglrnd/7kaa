@@ -379,7 +379,8 @@ void UnitCaravan::market_auto_load_goods()
 void UnitCaravan::market_load_goods_now(MarketGoods* marketGoods, float loadQty)
 {
 	Nation	*nationPtr = nation_array[nation_recno];
-	int		marketNationRecno = firm_array[stop_array[dest_stop_id-1].firm_recno]->nation_recno;
+	FirmMarket* marketPtr	= (FirmMarket*) firm_array[stop_array[dest_stop_id-1].firm_recno];
+	int		marketNationRecno = marketPtr->nation_recno;
 	short		qty;
 	int		goodsId;
 
@@ -405,10 +406,13 @@ void UnitCaravan::market_load_goods_now(MarketGoods* marketGoods, float loadQty)
 		qty = MIN(MAX_CARAVAN_CARRY_QTY-product_raw_qty_array[goodsId], (int)loadQty);
 		if(marketNationRecno!=nation_recno) // calculate the qty again if this is not our own market
 		{
-			qty = (nationPtr->cash>0) ? (short) MIN(nationPtr->cash/PRODUCT_PRICE, qty) : 0;
+			float unitPrice = marketPtr->goods_price(marketGoods);
+
+			qty = (short) (qty * nationPtr->ai_import_share(0, goodsId+1, unitPrice));		// the AI buys less when it doesn't pay off
+			qty = (nationPtr->cash>0) ? (short) MIN(nationPtr->cash/unitPrice, qty) : 0;
 
 			if(qty)
-				nationPtr->import_goods(IMPORT_PRODUCT, marketNationRecno, (float)qty * PRODUCT_PRICE);
+				nationPtr->import_goods(IMPORT_PRODUCT, marketNationRecno, (float)qty * unitPrice);
 		}
 
 		product_raw_qty_array[goodsId] += qty;
@@ -424,10 +428,13 @@ void UnitCaravan::market_load_goods_now(MarketGoods* marketGoods, float loadQty)
 		qty = MIN(MAX_CARAVAN_CARRY_QTY-raw_qty_array[goodsId], (int)loadQty);
 		if(marketNationRecno!=nation_recno) // calculate the qty again if this is not our own market
 		{
-			qty = (nationPtr->cash>0) ? (short) MIN(nationPtr->cash/RAW_PRICE, qty) : 0;
+			float unitPrice = marketPtr->goods_price(marketGoods);
+
+			qty = (short) (qty * nationPtr->ai_import_share(1, goodsId+1, unitPrice));		// the AI buys less when it doesn't pay off
+			qty = (nationPtr->cash>0) ? (short) MIN(nationPtr->cash/unitPrice, qty) : 0;
 
 			if(qty)
-				nationPtr->import_goods(IMPORT_RAW, marketNationRecno, (float)qty * RAW_PRICE);
+				nationPtr->import_goods(IMPORT_RAW, marketNationRecno, (float)qty * unitPrice);
 		}
 
 		raw_qty_array[goodsId]			+= qty;

@@ -128,6 +128,8 @@ public:
 	void		next_year();
 
 	void		sell_goods();
+	float		goods_price(MarketGoods* marketGoods);		// price per unit for other kingdoms
+	float		consumer_price(MarketGoods* marketGoods);	// price per unit for towns
 	short		hire_caravan(char remoteAction);
 	int		can_hire_caravan();
 

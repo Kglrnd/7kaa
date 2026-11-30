@@ -207,13 +207,14 @@ void AiLog::yearly_snapshot()
 		event(i, "STATS",
 			"pop=%d towns=%d firms=%d units=%d generals=%d ships=%d spies=%d"
 			" cash=%.0f food=%.0f reputation=%.0f rank_pop=%d rank_mil=%d"
-			" rank_eco=%d rank_overall=%d at_war=%d goal=%s goal_target=%d relations=%s",
+			" rank_eco=%d rank_overall=%d at_war=%d goal=%s goal_target=%d sales=%.0f exports=%.0f imports=%.0f relations=%s",
 			n->all_population(), count_towns(i), n->total_firm_count,
 			n->total_unit_count, n->total_general_count, n->total_ship_count,
 			n->total_spy_count, n->cash, n->food, n->reputation,
 			n->population_rank_rating(), n->military_rank_rating(),
 			n->economic_rank_rating(), n->overall_rank_rating(),
 			n->is_at_war(), Nation::goal_name(n->ai_goal), n->ai_goal_target,
+			n->income_365days(INCOME_SELL_GOODS), n->income_365days(INCOME_EXPORTS), n->expense_365days(EXPENSE_IMPORTS),
 			relStr[0] ? relStr : "none");
 	}
 

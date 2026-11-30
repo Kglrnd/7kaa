@@ -455,3 +455,15 @@ void FirmMine::draw(int displayLayer)
 }
 //--------- End of function FirmMine::draw -----------//
 
+
+
+//------- Begin of function FirmMine::goods_price -----------//
+//
+// The price other kingdoms pay per unit: the world price, 25% more if the
+// mine's stock is empty, 25% less if it is full.
+//
+float FirmMine::goods_price()
+{
+	return raw_res.raw_price(raw_id) * RawRes::local_price_factor(stock_qty, max_stock_qty);
+}
+//--------- End of function FirmMine::goods_price -----------//

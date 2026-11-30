@@ -47,6 +47,7 @@
 #include <OUNIT.h>
 #include <OCOLTBL.h>
 #include <OINFO.h>
+#include <ORAWRES.h>
 #include <OOPTMENU.h>
 #include "gettext.h"
 
@@ -226,6 +227,7 @@ void Info::next_day()
 
 		firm_array.next_month();
 		nation_array.next_month();
+		raw_res.next_month();
 	}
 
 	if( date.year(game_date) != game_year )

@@ -646,6 +646,7 @@ public:
 	int			think_goal_choose_conquer_target();
 	int			ai_goal_check_end();
 	int			trade_income();
+	float			ai_import_share(int isRaw, int rawId, float unitPrice);		// OAI_TRAD.cpp
 	void			start_goal(int goal, int target, int years, int startValue);
 	void			end_goal(const char* result);
 	void			apply_goal_prefs(int sign);

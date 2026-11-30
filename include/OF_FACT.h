@@ -37,6 +37,7 @@ class FirmFactory : public Firm
 {
 public:
 	int   	product_raw_id;	// the raw id. of the product
+	float		goods_price();		// price per unit for other kingdoms
 
 	float		stock_qty;			// mined raw materials stock
 	float		max_stock_qty;

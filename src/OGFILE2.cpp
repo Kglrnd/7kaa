@@ -1061,6 +1061,19 @@ int RawRes::write_file(File* filePtr)
 			return 0;
 	}
 
+	//------- world market prices -------//
+
+	if( !filePtr->file_write( raw_price_factor, sizeof(raw_price_factor) ) ||
+		 !filePtr->file_write( product_price_factor, sizeof(product_price_factor) ) ||
+		 !filePtr->file_write( last_raw_price_factor, sizeof(last_raw_price_factor) ) ||
+		 !filePtr->file_write( last_product_price_factor, sizeof(last_product_price_factor) ) ||
+		 !filePtr->file_write( raw_supply_ratio, sizeof(raw_supply_ratio) ) ||
+		 !filePtr->file_write( product_supply_ratio, sizeof(product_supply_ratio) ) ||
+		 !filePtr->file_write( price_history, sizeof(price_history) ) )
+	{
+		return 0;
+	}
+
 	return 1;
 }
 //--------- End of function RawRes::write_file ---------------//
@@ -1077,6 +1090,19 @@ int RawRes::read_file(File* filePtr)
 
 		if( !raw_info_array[i].product_supply_firm_array.read_file(filePtr) )
 			return 0;
+	}
+
+	//------- world market prices -------//
+
+	if( !filePtr->file_read( raw_price_factor, sizeof(raw_price_factor) ) ||
+		 !filePtr->file_read( product_price_factor, sizeof(product_price_factor) ) ||
+		 !filePtr->file_read( last_raw_price_factor, sizeof(last_raw_price_factor) ) ||
+		 !filePtr->file_read( last_product_price_factor, sizeof(last_product_price_factor) ) ||
+		 !filePtr->file_read( raw_supply_ratio, sizeof(raw_supply_ratio) ) ||
+		 !filePtr->file_read( product_supply_ratio, sizeof(product_supply_ratio) ) ||
+		 !filePtr->file_read( price_history, sizeof(price_history) ) )
+	{
+		return 0;
 	}
 
 	return 1;

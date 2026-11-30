@@ -493,7 +493,34 @@ void FirmMarket::put_market_info(int dispY1, int refreshFlag)
 		str += "/";
 		str += (int) max_stock_qty;
 
-		font_san.field( x, ty, _("Stock"), x+60, str, x+119, refreshFlag, "MK_STOCK" );
+		//--- widths in font_san: "Lager"/"Stock" 37, "500/500" 48, "Preis" 31, "$11.99+" 44 pixels; the panel is 198 pixels wide from x ---//
+
+		font_san.field( x, ty, _("Stock"), x+42, str, x+94, refreshFlag, "MK_STOCK" );
+
+		//--- price: towns pay this for products, other kingdoms pay it for raw materials; + or - shows the trend of the world price ---//
+
+		float priceFactor, lastPriceFactor, price;
+
+		if( marketGoods->product_raw_id )
+		{
+			price           = consumer_price(marketGoods);
+			priceFactor     = raw_res.product_price_factor[marketGoods->product_raw_id-1];
+			lastPriceFactor = raw_res.last_product_price_factor[marketGoods->product_raw_id-1];
+		}
+		else
+		{
+			price           = goods_price(marketGoods);
+			priceFactor     = raw_res.raw_price_factor[marketGoods->raw_id-1];
+			lastPriceFactor = raw_res.last_raw_price_factor[marketGoods->raw_id-1];
+		}
+
+		char priceStr[32];
+
+		snprintf( priceStr, sizeof(priceStr), price < 10 ? "$%.2f%s" : "$%.1f%s", price,
+					 priceFactor > lastPriceFactor * 1.02f ? "+" :
+					 priceFactor < lastPriceFactor * 0.98f ? "-" : "" );
+
+		font_san.field( x+96, ty, _("Price"), x+132, priceStr, INFO_X2-1, refreshFlag );
 
 		font_san.field( x, ty+16, _("Sales"), x+60, (int) marketGoods->sales_365days(), 2,
 							 x+104, refreshFlag, "MK_SALES" );
@@ -647,12 +674,21 @@ void FirmMarket::input_goods(int maxInputQty)
 							inputQty = MIN( firmMine->stock_qty, maxInputQty );
 							inputQty = MIN( inputQty, max_stock_qty - marketGoods->stock_qty );
 
+							float unitPrice = 0;
+
+							if( firmPtr->nation_recno != nation_recno )		// import: pay the price, the AI buys less when it doesn't pay off
+							{
+								unitPrice = firmMine->goods_price();
+								inputQty *= nationPtr->ai_import_share(1, firmMine->raw_id, unitPrice);
+								inputQty = MIN( inputQty, MAX(nationPtr->cash, 0.0f)/unitPrice );
+							}
+
 							firmMine->stock_qty	  -= inputQty;
 							marketGoods->stock_qty += inputQty;
 							marketGoods->cur_month_supply += inputQty;
 
-							if( firmPtr->nation_recno != nation_recno )
-								nationPtr->import_goods(IMPORT_RAW, firmPtr->nation_recno, inputQty*RAW_PRICE );
+							if( firmPtr->nation_recno != nation_recno && inputQty > 0 )
+								nationPtr->import_goods(IMPORT_RAW, firmPtr->nation_recno, inputQty*unitPrice );
 						}
 						else if( marketGoods->stock_qty == max_stock_qty )
 						{
@@ -690,12 +726,21 @@ void FirmMarket::input_goods(int maxInputQty)
 							inputQty = MIN( firmFactory->stock_qty, maxInputQty );
 							inputQty = MIN( inputQty, max_stock_qty - marketGoods->stock_qty );
 
+							float unitPrice = 0;
+
+							if( firmPtr->nation_recno != nation_recno )		// import: pay the price, the AI buys less when it doesn't pay off
+							{
+								unitPrice = firmFactory->goods_price();
+								inputQty *= nationPtr->ai_import_share(0, firmFactory->product_raw_id, unitPrice);
+								inputQty = MIN( inputQty, MAX(nationPtr->cash, 0.0f)/unitPrice );
+							}
+
 							firmFactory->stock_qty -= inputQty;
 							marketGoods->stock_qty += inputQty;
 							marketGoods->cur_month_supply += inputQty;
 
-							if( firmPtr->nation_recno != nation_recno )
-								nationPtr->import_goods(IMPORT_PRODUCT, firmPtr->nation_recno, inputQty*PRODUCT_PRICE );
+							if( firmPtr->nation_recno != nation_recno && inputQty > 0 )
+								nationPtr->import_goods(IMPORT_PRODUCT, firmPtr->nation_recno, inputQty*unitPrice );
 						}
 						else if( marketGoods->stock_qty == max_stock_qty )
 						{
@@ -792,16 +837,47 @@ void FirmMarket::sell_goods()
 		{
 			saleQty = MIN(marketGoods->month_demand/30, marketGoods->stock_qty);
 
+			float salePrice = consumer_price(marketGoods);
+
 			marketGoods->stock_qty -= saleQty;
 
 			marketGoods->cur_month_sale_qty += saleQty;
-			marketGoods->cur_year_sales  	  += saleQty * CONSUMER_PRICE;
+			marketGoods->cur_year_sales  	  += saleQty * salePrice;
 
-			add_income(INCOME_SELL_GOODS, saleQty * CONSUMER_PRICE);
+			add_income(INCOME_SELL_GOODS, saleQty * salePrice);
 		}
 	}
 }
 //--------- End of function FirmMarket::sell_goods -----------//
+
+
+//------- Begin of function FirmMarket::goods_price -----------//
+//
+// The price other kingdoms pay per unit of these goods: the world price,
+// 25% more if the market is empty, 25% less if it is full.
+//
+float FirmMarket::goods_price(MarketGoods* marketGoods)
+{
+	float localFactor = RawRes::local_price_factor(marketGoods->stock_qty, max_stock_qty);
+
+	if( marketGoods->product_raw_id )
+		return raw_res.product_price(marketGoods->product_raw_id) * localFactor;
+	else
+		return raw_res.raw_price(marketGoods->raw_id) * localFactor;
+}
+//--------- End of function FirmMarket::goods_price -----------//
+
+
+//------- Begin of function FirmMarket::consumer_price -----------//
+//
+// The price towns pay per unit of a product at this market.
+//
+float FirmMarket::consumer_price(MarketGoods* marketGoods)
+{
+	return raw_res.consumer_price(marketGoods->product_raw_id) *
+			 RawRes::local_price_factor(marketGoods->stock_qty, max_stock_qty);
+}
+//--------- End of function FirmMarket::consumer_price -----------//
 
 
 //------- Begin of function FirmMarket::free_unused_slot -----------//

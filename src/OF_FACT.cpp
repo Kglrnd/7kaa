@@ -511,8 +511,14 @@ void FirmFactory::input_raw()
 			{
 				inputQty = MIN( firmMine->stock_qty, max_raw_stock_qty - raw_stock_qty );
 
-				if( firmMine->nation_recno != nation_recno )			// make sure it has the cash to pay for the raw materials
-					inputQty = MIN( inputQty, nationPtr->cash/RAW_PRICE );
+				float unitPrice = 0;
+
+				if( firmMine->nation_recno != nation_recno )			// make sure it has the cash to pay for the raw materials, the AI buys less when it doesn't pay off
+				{
+					unitPrice = firmMine->goods_price();
+					inputQty *= nationPtr->ai_import_share(1, product_raw_id, unitPrice);
+					inputQty = MIN( inputQty, nationPtr->cash/unitPrice );
+				}
 
 				if( inputQty > 0 )
 				{
@@ -524,7 +530,7 @@ void FirmFactory::input_raw()
 					//---- import from other nation -----//
 
 					if( firmMine->nation_recno != nation_recno )
-						nationPtr->import_goods(IMPORT_RAW, firmMine->nation_recno, inputQty*RAW_PRICE );
+						nationPtr->import_goods(IMPORT_RAW, firmMine->nation_recno, inputQty*unitPrice );
 				}
 			}
 		}
@@ -546,8 +552,14 @@ void FirmFactory::input_raw()
 					{
 						inputQty = MIN( marketGoods->stock_qty, max_raw_stock_qty - raw_stock_qty );
 
-						if( firmMarket->nation_recno != nation_recno )			// make sure it has the cash to pay for the raw materials
-							inputQty = MIN( inputQty, nationPtr->cash/RAW_PRICE );
+						float unitPrice = 0;
+
+						if( firmMarket->nation_recno != nation_recno )			// make sure it has the cash to pay for the raw materials, the AI buys less when it doesn't pay off
+						{
+							unitPrice = firmMarket->goods_price(marketGoods);
+							inputQty *= nationPtr->ai_import_share(1, product_raw_id, unitPrice);
+							inputQty = MIN( inputQty, nationPtr->cash/unitPrice );
+						}
 
 						if( inputQty > 0 )
 						{
@@ -559,7 +571,7 @@ void FirmFactory::input_raw()
 							//---- import from other nation -----//
 
 							if( firmMarket->nation_recno != nation_recno )
-								nationPtr->import_goods(IMPORT_RAW, firmMarket->nation_recno, inputQty*RAW_PRICE );
+								nationPtr->import_goods(IMPORT_RAW, firmMarket->nation_recno, inputQty*unitPrice );
 						}
 					}
 				}
@@ -628,3 +640,15 @@ void FirmFactory::set_next_output_firm()
 //-------- End of function FirmFactory::set_next_output_firm ---------//
 
 
+
+
+//------- Begin of function FirmFactory::goods_price -----------//
+//
+// The price other kingdoms pay per unit: the world price, 25% more if the
+// factory's stock is empty, 25% less if it is full.
+//
+float FirmFactory::goods_price()
+{
+	return raw_res.product_price(product_raw_id) * RawRes::local_price_factor(stock_qty, max_stock_qty);
+}
+//--------- End of function FirmFactory::goods_price -----------//

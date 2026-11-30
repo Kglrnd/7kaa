@@ -3086,19 +3086,16 @@ msgid "The connection with %s's Kingdom%s has been lost."
 msgstr "Die Verbindung zu %s ist verloren gegangen."
 
 #: src/ORAWRES.cpp:285
-#, fuzzy
 msgid "Clay Products"
-msgstr "%s Produkte"
+msgstr "Tonwaren"
 
 #: src/ORAWRES.cpp:286
-#, fuzzy
 msgid "Copper Products"
-msgstr "%s Produkte"
+msgstr "Kupferwaren"
 
 #: src/ORAWRES.cpp:287
-#, fuzzy
 msgid "Iron Products"
-msgstr "%s Produkte"
+msgstr "Eisenwaren"
 
 #: src/OREMOTEM.cpp:466 src/OSYS2.cpp:1023
 msgid "Multiplayer Random Seed Sync Error"
@@ -10725,3 +10722,62 @@ msgstr "Wesen des Königreichs %s"
 #, c-format
 msgid "Aim of %s's Kingdom"
 msgstr "Ziel des Königreichs %s"
+
+msgid "Price"
+msgstr "Preis"
+
+msgid "Market Prices"
+msgstr "Marktpreise"
+
+msgid "Finances"
+msgstr "Finanzen"
+
+msgid "Change"
+msgstr "Trend"
+
+msgid "Last 24 Months"
+msgstr "Letzte 24 Monate"
+
+msgid "Market Situation"
+msgstr "Marktlage"
+
+msgid "Very scarce"
+msgstr "Sehr knapp"
+
+msgid "Scarce"
+msgstr "Knapp"
+
+msgid "Balanced"
+msgstr "Ausgeglichen"
+
+msgid "Plentiful"
+msgstr "Reichlich"
+
+msgid "Oversupply"
+msgstr "Überangebot"
+
+msgid "Supply"
+msgstr "Angebot"
+
+msgid "Output"
+msgstr "Erzeugung"
+
+msgid "Shops"
+msgstr "Laden"
+
+msgid "Raw Materials (sold between kingdoms)"
+msgstr "Rohstoffe (Handel zwischen Königreichen)"
+
+msgid "Products (sold between kingdoms and in the shops)"
+msgstr "Produkte (Handel zwischen Königreichen und Verkauf in Läden)"
+
+msgid ""
+"Prices follow world-wide supply and demand and change every month. A full "
+"market sells 25% cheaper, an empty one 25% dearer. Towns buy less of "
+"expensive products. Output and stock are your kingdom's figures of the last "
+"month."
+msgstr ""
+"Die Preise folgen dem weltweiten Angebot und der Nachfrage und ändern sich "
+"jeden Monat. Ein voller Markt verkauft 25 % billiger, ein leerer 25 % teurer. "
+"Dörfer kaufen teure Produkte weniger. Erzeugung und Lager sind die Werte "
+"Ihres Reiches im letzten Monat."

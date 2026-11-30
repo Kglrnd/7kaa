@@ -48,6 +48,7 @@ public:
 	short		site_recno;
 	float		reserve_qty;		// non-mined raw materials reserve
 	float		stock_qty;			// mined raw materials stock
+	float		goods_price();		// price per unit for other kingdoms
 	float		max_stock_qty;
 
 	short		next_output_link_id;

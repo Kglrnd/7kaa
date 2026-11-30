@@ -529,6 +529,14 @@ int FirmMarket::think_import_specific_product(int productId)
 			if( marketGoods && marketGoods->supply_30days() > 0 )
 			{
 				stockLevel = 100 * (int) marketGoods->stock_qty / MAX_MARKET_STOCK;
+
+				//--- don't set up a new import route if buying there doesn't pay off at the current price ---//
+
+				if( firmPtr->nation_recno != nation_recno &&
+					 nationPtr->ai_import_share(0, productId, ((FirmMarket*)firmPtr)->goods_price(marketGoods)) < 0.5f )
+				{
+					continue;
+				}
 			}
 		}
 
@@ -780,7 +788,14 @@ int FirmMarket::think_mft_specific_product(int rawId)
 				if( marketGoods->stock_qty > MAX_MARKET_STOCK / 5 )
 				{
 					if( marketGoods->raw_id == rawId )
+					{
 						stockLevel = 100 * (int) marketGoods->stock_qty / MAX_MARKET_STOCK;
+
+						//--- don't set up a new import route if buying there doesn't pay off at the current price ---//
+
+						if( nationPtr->ai_import_share(1, rawId, ((FirmMarket*)firmPtr)->goods_price(marketGoods)) < 0.5f )
+							stockLevel = 0;
+					}
 				}
 			}
 		}

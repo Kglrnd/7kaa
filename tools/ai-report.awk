@@ -54,6 +54,23 @@ ev == "NATION" {
 	if( kv["ai"] == 1 ) arch_count[kv["archetype"]]++
 }
 
+ev == "PRICES" {
+	y = substr($1,1,4)+0
+	for( k in kv ) if( k !~ /ratio/ ) {
+		pr_sum[y, k] += kv[k]; pr_n[y, k]++
+		if( kv[k]+0 <= 30 ) pr_low[k]++
+		if( kv[k]+0 >= 250 ) pr_high[k]++
+		pr_all[k]++
+	}
+	if( y > pr_last ) pr_last = y
+	if( !pr_first || y < pr_first ) pr_first = y
+}
+
+ev == "STATS" && kv["sales"] != "" {
+	y = substr($1,1,4)+0
+	st_sales[y] += kv["sales"]; st_exports[y] += kv["exports"]; st_cash[y] += kv["cash"]; st_n[y]++
+}
+
 ev == "GOAL"     { goal_started[kv["archetype"] " " kv["goal"]]++; goal_total[kv["goal"]]++ }
 ev == "GOAL_END" { goal_result[kv["goal"] " " kv["result"]]++ }
 
@@ -135,6 +152,27 @@ END {
 		printf "  %-8s %s   %4d / %4d / %4d / %4d\n", g, per(goal_total[g]), goal_result[g " success"], goal_result[g " timeout"], goal_result[g " fail"], goal_result[g " target_gone"]
 	print "  by archetype:"
 	for( k in goal_started ) printf "    %-20s %s\n", k, per(goal_started[k])
+	print ""
+
+	if( pr_last ) {
+		print "World prices in % of the classic price (average; months at <=30% / >=250%)"
+		printf "  year  "
+		split("raw1 raw2 raw3 prod1 prod2 prod3", pk, " ")
+		for( i = 1; i <= 6; i++ ) printf " %6s", pk[i]
+		print ""
+		for( y = pr_first ; y <= pr_last ; y += 4 ) {
+			printf "  %d  ", y
+			for( i = 1; i <= 6; i++ ) printf " %6.0f", pr_n[y, pk[i]] ? pr_sum[y, pk[i]] / pr_n[y, pk[i]] : 0
+			print ""
+		}
+		printf "  low/high"
+		for( i = 1; i <= 6; i++ ) printf " %s/%s", pct(pr_low[pk[i]], pr_all[pk[i]]), pct(pr_high[pk[i]], pr_all[pk[i]])
+		print "\n"
+	}
+
+	print "Per kingdom and year: sales to towns, exports, cash"
+	for( y = pr_first ; y <= pr_last ; y += 4 )
+		if( st_n[y] ) printf "  %d  %8.0f %8.0f %8.0f\n", y, st_sales[y]/st_n[y], st_exports[y]/st_n[y], st_cash[y]/st_n[y]
 	print ""
 
 	print "Diplomacy: sent / answered / accepted"

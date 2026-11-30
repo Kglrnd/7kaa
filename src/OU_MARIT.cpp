@@ -1178,9 +1178,12 @@ void UnitMarine::harbor_load_product(int goodsId, int autoPickUp, int considerMo
 
 		if(factoryPtr->nation_recno!=nation_recno)
 		{
-			loadQty = (nationPtr->cash>0) ? (short) MIN(nationPtr->cash/PRODUCT_PRICE, loadQty) : 0;
+			float unitPrice = factoryPtr->goods_price();
+
+			loadQty = (short) (loadQty * nationPtr->ai_import_share(0, goodsId+1, unitPrice));		// the AI buys less when it doesn't pay off
+			loadQty = (nationPtr->cash>0) ? (short) MIN(nationPtr->cash/unitPrice, loadQty) : 0;
 			if(loadQty)
-				nationPtr->import_goods(IMPORT_PRODUCT, factoryPtr->nation_recno, (float)loadQty*PRODUCT_PRICE);
+				nationPtr->import_goods(IMPORT_PRODUCT, factoryPtr->nation_recno, (float)loadQty*unitPrice);
 		}
 
 		factoryPtr->stock_qty -= loadQty;
@@ -1215,9 +1218,12 @@ void UnitMarine::harbor_load_product(int goodsId, int autoPickUp, int considerMo
 
 		if(marketPtr->nation_recno!=nation_recno)
 		{
-			loadQty = (nationPtr->cash>0) ? (short) MIN(nationPtr->cash/PRODUCT_PRICE, loadQty) : 0;
+			float unitPrice = marketPtr->goods_price(marketProductPtr);
+
+			loadQty = (short) (loadQty * nationPtr->ai_import_share(0, goodsId+1, unitPrice));		// the AI buys less when it doesn't pay off
+			loadQty = (nationPtr->cash>0) ? (short) MIN(nationPtr->cash/unitPrice, loadQty) : 0;
 			if(loadQty)
-				nationPtr->import_goods(IMPORT_PRODUCT, marketPtr->nation_recno, (float)loadQty * PRODUCT_PRICE);
+				nationPtr->import_goods(IMPORT_PRODUCT, marketPtr->nation_recno, (float)loadQty * unitPrice);
 		}
 
  		marketProductPtr->stock_qty -= loadQty;
@@ -1359,9 +1365,12 @@ void UnitMarine::harbor_load_raw(int goodsId, int autoPickUp, int considerMode)
 
 		if(minePtr->nation_recno!=nation_recno)
 		{
-			loadQty = (nationPtr->cash>0) ? (short) MIN(nationPtr->cash/RAW_PRICE, loadQty) : 0;
+			float unitPrice = minePtr->goods_price();
+
+			loadQty = (short) (loadQty * nationPtr->ai_import_share(1, goodsId+1, unitPrice));		// the AI buys less when it doesn't pay off
+			loadQty = (nationPtr->cash>0) ? (short) MIN(nationPtr->cash/unitPrice, loadQty) : 0;
 			if(loadQty)
-				nationPtr->import_goods(IMPORT_RAW, minePtr->nation_recno, (float)loadQty*RAW_PRICE);
+				nationPtr->import_goods(IMPORT_RAW, minePtr->nation_recno, (float)loadQty*unitPrice);
 		}
 
 		minePtr->stock_qty -= loadQty;
@@ -1396,9 +1405,12 @@ void UnitMarine::harbor_load_raw(int goodsId, int autoPickUp, int considerMode)
 
 		if(marketPtr->nation_recno!=nation_recno)
 		{
-			loadQty = (nationPtr->cash>0) ? (short) MIN(nationPtr->cash/RAW_PRICE, loadQty) : 0;
+			float unitPrice = marketPtr->goods_price(marketRawPtr);
+
+			loadQty = (short) (loadQty * nationPtr->ai_import_share(1, goodsId+1, unitPrice));		// the AI buys less when it doesn't pay off
+			loadQty = (nationPtr->cash>0) ? (short) MIN(nationPtr->cash/unitPrice, loadQty) : 0;
 			if(loadQty)
-				nationPtr->import_goods(IMPORT_RAW, marketPtr->nation_recno, (float)loadQty * RAW_PRICE);
+				nationPtr->import_goods(IMPORT_RAW, marketPtr->nation_recno, (float)loadQty * unitPrice);
 		}
 
  		marketRawPtr->stock_qty -= loadQty;

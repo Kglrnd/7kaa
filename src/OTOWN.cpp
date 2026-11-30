@@ -3224,8 +3224,8 @@ void Town::distribute_demand()
 
 	//-- set the monthly demand of the town on each product --//
 
-	float townDemand = (float) jobless_population * (float) PEASANT_GOODS_MONTH_DEMAND
-							 + (float) worker_population() * (float) WORKER_GOODS_MONTH_DEMAND;
+	float townDemandBase = (float) jobless_population * (float) PEASANT_GOODS_MONTH_DEMAND
+								  + (float) worker_population() * (float) WORKER_GOODS_MONTH_DEMAND;
 
 	float ownShareDemand;		// the share of demand for own markets
 
@@ -3236,6 +3236,8 @@ void Town::distribute_demand()
 	for( i=0 ; i<MAX_PRODUCT ; i++ )
 	{
 		marketGoodsInfo = marketGoodsInfoArray+i;
+
+		float townDemand = townDemandBase * raw_res.demand_factor(i+1);		// towns buy less of expensive products
 
 		for( j=0 ; j<marketGoodsInfo->market_count ; j++ )
 		{
