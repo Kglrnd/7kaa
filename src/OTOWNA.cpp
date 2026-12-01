@@ -278,12 +278,12 @@ void TownArray::think_new_independent_town()
 			independentTownCount++;
 	}
 
-	if( independentTownCount >= 10 )		// only when the no. of independent town is less than 10
+	if( independentTownCount >= World::scale_by_area(10) )		// only when the no. of independent town is less than 10 (on a 200x200 world)
 		return;
 
 	//--- if the total population of all nations combined > 1000, then no new independent town will emerge ---//
 
-	if( allTotalPop > config_adv.town_ai_emerge_town_pop_limit )
+	if( allTotalPop > World::scale_by_area(config_adv.town_ai_emerge_town_pop_limit) )
 		return;
 
 	//--- add 1 to 2 wanderer per month per race ---//

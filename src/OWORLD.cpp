@@ -51,6 +51,19 @@
 short World::view_top_x, World::view_top_y;
 int   World::max_x_loc=200, World::max_y_loc=200;
 
+//------- Begin of function World::scale_by_area -------//
+//
+// Object counts (villages, raw sites, monster lairs) are tuned for the
+// classic 200x200 world. Scale them by the area of the current world.
+//
+int World::scale_by_area(int count)
+{
+	const int classicArea = MIN_WORLD_SIZE * MIN_WORLD_SIZE;
+	return (count * max_x_loc * max_y_loc + classicArea/2) / classicArea;
+}
+//------- End of function World::scale_by_area -------//
+
+
 //----------- Begin of function World::World ----------//
 
 World::World()

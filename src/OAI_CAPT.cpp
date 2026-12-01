@@ -29,9 +29,13 @@
 #include <OF_CAMP.h>
 #include <OF_INN.h>
 #include <ONATION.h>
+#include <climits>
 
 
 //------- define struct CaptureTown -------//
+
+// the farthest an independent town may be from our nearest town to be worth capturing
+#define MAX_CAPTURE_DISTANCE	90
 
 struct CaptureTown
 {
@@ -39,7 +43,8 @@ struct CaptureTown
 	int min_resistance;
 	int capture_unit_recno; // if > 0, the unit that was found to best be able to capture the town.
 
-	bool operator<(const CaptureTown &other) const {return min_resistance < other.min_resistance;}
+	// std::priority_queue pops the largest first, so the lowest resistance must compare largest
+	bool operator<(const CaptureTown &other) const {return min_resistance > other.min_resistance;}
 };
 
 
@@ -101,6 +106,22 @@ int Nation::think_capture_independent()
 		if( !has_base_town_in_region(townPtr->region_id) )
 			continue;
 
+		//--- only towns near our own: far-flung towns cannot be supplied or defended ---//
+		//--- (on large worlds the AI marched across the whole map and went broke)    ---//
+
+		int townDistance = INT_MAX;
+
+		for( int j=0 ; j<ai_town_count ; j++ )
+		{
+			Town* ownTown = town_array[ ai_town_array[j] ];
+
+			townDistance = MIN( townDistance, misc.points_distance(townPtr->center_x, townPtr->center_y,
+									  ownTown->center_x, ownTown->center_y) );
+		}
+
+		if( townDistance > MAX_CAPTURE_DISTANCE )
+			continue;
+
 		//---- check if there are already camps linked to this town ----//
 
 		int i;
@@ -142,13 +163,15 @@ int Nation::think_capture_independent()
 
 		if( minResistance < 50 - pref_peacefulness/5 )		// 30 to 50 depending on
 		{
-			captureTownQueue.push({townRecno, minResistance, captureUnitRecno});
+			// nearer towns first: 10 locations count like 2 points of resistance
+			captureTownQueue.push({townRecno, minResistance + townDistance/5, captureUnitRecno});
 		}
 	}
 
 	//------- try to capture the town in their resistance order ----//
 
-	const bool needToCheckDistance = !config.explore_whole_map && info.game_date-info.game_start_date >
+	// only check while the AI is still exploring the map (the comparison was the wrong way round)
+	const bool needToCheckDistance = !config.explore_whole_map && info.game_date-info.game_start_date <=
 					MAX(MAX_WORLD_X_LOC, MAX_WORLD_Y_LOC) * (5-config.ai_aggressiveness) / 5;    // 3 to 5 / 5
 
 	while( captureTownQueue.size() > 0 )

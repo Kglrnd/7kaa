@@ -567,12 +567,12 @@ void Battle::create_pregame_object()
 	//------ create independent towns -------//
 
 	//### begin alex 27/8 ###//
-	int startUpIndependentTown = config.start_up_independent_town;
-	//int startUpRawSite = config.start_up_raw_site;
-	int startUpMonsterFirm = 10;
+	// the menu settings are for the classic 200x200 world, larger worlds get more
+	int startUpIndependentTown = World::scale_by_area(config.start_up_independent_town);
+	int startUpMonsterFirm = World::scale_by_area(10);
 	int i, j, raceId;
 
-	site_array.generate_raw_site(config.start_up_raw_site);
+	site_array.generate_raw_site(World::scale_by_area(config.start_up_raw_site));
 	// ###### begin Gilbert 24/10 ########//
 	curGenMapSteps += 10;			// 25
 	if( dispProgress )
@@ -629,6 +629,29 @@ void Battle::create_pregame_object()
 		// ###### end Gilbert 24/10 ######//
 	}
 	//#### end alex 27/8 ####//
+
+	//--- log what the new world holds, to compare world sizes ---//
+
+	{
+		int townCount=0, rawSiteCount=0, lairCount=0;
+
+		for( int t=town_array.size() ; t>0 ; t-- )
+		{
+			if( !town_array.is_deleted(t) && town_array[t]->nation_recno==0 )
+				townCount++;
+		}
+		for( int s=site_array.size() ; s>0 ; s-- )
+		{
+			if( !site_array.is_deleted(s) && site_array[s]->site_type==SITE_RAW )
+				rawSiteCount++;
+		}
+		for( int f=firm_array.size() ; f>0 ; f-- )
+		{
+			if( !firm_array.is_deleted(f) && firm_array[f]->firm_id==FIRM_MONSTER )
+				lairCount++;
+		}
+		AI_LOG(0, "SETUP", "independent_towns=%d raw_sites=%d lairs=%d", townCount, rawSiteCount, lairCount);
+	}
 
 	// ###### begin Gilbert 24/10 ########//
 	// finish

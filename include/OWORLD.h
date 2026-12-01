@@ -93,6 +93,8 @@ public:
 
 	void		load_map(char*);
 
+	static int	scale_by_area(int count);		// count for a 200x200 world -> count for the current world size
+
 	int  		detect();
 	// ###### begin Gilbert 16/9 ########//
 	int		detect_firm_town();
