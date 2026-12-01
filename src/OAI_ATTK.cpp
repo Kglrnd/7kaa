@@ -40,6 +40,9 @@
 static int get_target_nation_recno(int targetXLoc, int targetYLoc);
 static int sort_attack_camp_function( const void *a, const void *b );
 
+// camps farther than this from the target don't join an attack (except in defense)
+#define MAX_ATTACK_CAMP_DISTANCE	150
+
 
 //--------- Begin of function Nation::ai_attack_target --------//
 //
@@ -428,6 +431,27 @@ int Nation::ai_attack_target(int targetXLoc, int targetYLoc, int targetCombatLev
 		}
 	}
 
+	//--- leave camps at home that are too far away: their troops arrive late and ---//
+	//--- one by one (attacks from over 150 locations rarely took a town)        ---//
+
+	if( !defenseMode )
+	{
+		int keptCount = 0;
+
+		for( i=0 ; i<attack_camp_count ; i++ )
+		{
+			firmPtr = firm_array[ attack_camp_array[i].firm_recno ];
+
+			if( attack_camp_array[i].firm_recno == leadAttackCampRecno ||
+				 misc.points_distance( firmPtr->center_x, firmPtr->center_y, targetXLoc, targetYLoc ) <= MAX_ATTACK_CAMP_DISTANCE )
+			{
+				attack_camp_array[keptCount++] = attack_camp_array[i];
+			}
+		}
+
+		attack_camp_count = keptCount;
+	}
+
 	//---- now we get all suitable camps in the list, it's time to attack ---//
 
 	//----- think about which ones in the list should be used -----//
@@ -478,15 +502,23 @@ int Nation::ai_attack_target(int targetXLoc, int targetYLoc, int targetCombatLev
 
 	err_when( attack_camp_count < 0 );
 
+	//--- for the log: execute() empties the camp list ---//
+
+	int attackCampCount = attack_camp_count;
+	int maxCampDistance = 0;		// how far the troops have to march
+
+	for( i=0 ; i<attack_camp_count ; i++ )
+		maxCampDistance = MAX( maxCampDistance, attack_camp_array[i].distance );
+
 	//------- synchronize the attack date for different camps ----//
 
 	ai_attack_target_sync();
 
 	ai_attack_target_execute(!justMoveToFlag);
 
-	AI_LOG(nation_recno, "ATTACK", "target=N%d x=%d y=%d force=%d target_force=%d given_force=%d defense=%d camps=%d",
+	AI_LOG(nation_recno, "ATTACK", "target=N%d x=%d y=%d force=%d target_force=%d given_force=%d defense=%d camps=%d dist=%d",
 		ai_attack_target_nation_recno, targetXLoc, targetYLoc, totalCombatLevel,
-		targetCombatLevel, givenCombatLevel, defenseMode, attack_camp_count);
+		targetCombatLevel, givenCombatLevel, defenseMode, attackCampCount, maxCampDistance);
 
 	return totalCombatLevel;
 }

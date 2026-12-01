@@ -76,13 +76,18 @@ ev == "STATS" && kv["losses"] != "" {
 ev == "ATTACK" && kv["defense"] == 0 && kv["target"] != "N0" {
 	off_attacks++
 	n_atk_open++; atk_nat[n_atk_open] = $2; atk_tgt[n_atk_open] = kv["target"]; atk_day[n_atk_open] = day_of($1); atk_done[n_atk_open] = 0
+	if( kv["dist"] != "" ) {
+		d = kv["dist"] + 0
+		b = d < 50 ? 1 : d < 100 ? 2 : d < 150 ? 3 : 4
+		atk_bucket[n_atk_open] = b; dist_n[b]++; dist_sum += kv["dist"]; dist_cnt++
+	}
 }
 
 ev == "TOWN_CHANGE" && kv["from"] != "N0" && kv["rebel"] == 0 {
 	towns_conquered++
 	t = day_of($1)
 	for( i = 1; i <= n_atk_open; i++ )
-		if( !atk_done[i] && atk_nat[i] == $2 && atk_tgt[i] == kv["from"] && t >= atk_day[i] && t - atk_day[i] <= 120 ) { atk_done[i] = 1; atk_success++ }
+		if( !atk_done[i] && atk_nat[i] == $2 && atk_tgt[i] == kv["from"] && t >= atk_day[i] && t - atk_day[i] <= 120 ) { atk_done[i] = 1; atk_success++; dist_ok[atk_bucket[i]]++ }
 }
 
 ev == "STATS" && kv["sales"] != "" {
@@ -200,7 +205,14 @@ END {
 		printf "  soldiers killed/lost   %s / %s\n", per(sum_kills), per(sum_losses)
 		printf "  soldiers retreating    %s\n", per(war_retreats)
 		printf "  attacks on kingdoms    %s   (a town of the target taken within 120 days: %s)\n", per(off_attacks), pct(atk_success, off_attacks)
-		printf "  towns taken between kingdoms (not from rebels or independents) %s\n\n", per(towns_conquered)
+		printf "  towns taken between kingdoms (not from rebels or independents) %s\n", per(towns_conquered)
+		if( dist_cnt ) {
+			printf "  march distance (farthest camp)  avg %.0f; attacks / town taken within 120 days:\n", dist_sum / dist_cnt
+			split("<50 50-99 100-149 150+", dname, " ")
+			for( b = 1; b <= 4; b++ )
+				printf "    %-8s %6s  %s\n", dname[b], per(dist_n[b]), pct(dist_ok[b], dist_n[b])
+		}
+		print ""
 	}
 
 	print "Diplomacy: sent / answered / accepted"

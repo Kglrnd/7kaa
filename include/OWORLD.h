@@ -121,6 +121,7 @@ public:
 	void 		set_unit_recno(int xLoc, int yLoc, int mobileType, int newCargoRecno);
 
 	int 		distance_rating(int xLoc1, int yLoc1, int xLoc2, int yLoc2);
+	int 		classic_distance_rating(int xLoc1, int yLoc1, int xLoc2, int yLoc2);
 
 	void		unveil(int xLoc1, int yLoc1, int xLoc2, int yLoc2);
 	void		explore(int xLoc1, int yLoc1, int xLoc2, int yLoc2);
@@ -270,6 +271,20 @@ inline void World::set_unit_recno(int xLoc,int yLoc, int mobileType, int newCarg
 	err_when(mobileType!=UNIT_AIR && loc_matrix[MAX_WORLD_X_LOC*yLoc+xLoc].is_firm());
 }
 //--------- End of function World::set_unit_recno -------//
+
+
+//--------- Begin of function World::classic_distance_rating --------//
+//
+// Like distance_rating(), but measured as on the classic 200x200 world
+// whatever the world size: for choices where the real distance counts
+// (trade routes, attacks), not the share of the world. Negative beyond
+// 200 locations.
+//
+inline int World::classic_distance_rating(int xLoc1, int yLoc1, int xLoc2, int yLoc2)
+{
+	return 100 - 100 * misc.points_distance(xLoc1, yLoc1, xLoc2, yLoc2) / MIN_WORLD_SIZE;
+}
+//--------- End of function World::classic_distance_rating --------//
 
 
 //--------- Begin of function World::distance_rating --------//

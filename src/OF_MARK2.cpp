@@ -559,7 +559,7 @@ int FirmMarket::think_import_specific_product(int productId)
 
 		//---- calculate the current overall rating ----//
 
-		curRating += stockLevel/2 + world.distance_rating(center_x, center_y, firmPtr->center_x, firmPtr->center_y);
+		curRating += stockLevel/2 + world.classic_distance_rating(center_x, center_y, firmPtr->center_x, firmPtr->center_y);		// caravans take as long on any world size
 
 		//----------- compare ratings -------------//
 
@@ -633,7 +633,7 @@ int FirmMarket::think_export_product()
 
 		if( misc.rects_distance(loc_x1, loc_y1, loc_x2, loc_y2,
 				townPtr->loc_x1, townPtr->loc_y1,
-				townPtr->loc_x2, townPtr->loc_y2) > MAX_WORLD_X_LOC/4 )		// don't consider if it is too far away
+				townPtr->loc_x2, townPtr->loc_y2) > MIN_WORLD_SIZE/4 )		// don't consider if it is too far away (50 as on the classic 200x200 world)
 			continue;
 
       //-----------------------------------------//
@@ -809,7 +809,7 @@ int FirmMarket::think_mft_specific_product(int rawId)
 
 		curRating  = stockLevel
 						 - 100 * misc.points_distance( center_x, center_y,
-							firmPtr->center_x, firmPtr->center_y ) / MAX_WORLD_X_LOC;
+							firmPtr->center_x, firmPtr->center_y ) / MIN_WORLD_SIZE;		// as on the classic 200x200 world
 
 		if( firmPtr->nation_recno == nation_recno )
 			curRating += 100;
