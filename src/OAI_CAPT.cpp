@@ -37,6 +37,8 @@
 // the farthest an independent town may be from our nearest town to be worth capturing
 #define MAX_CAPTURE_DISTANCE	90
 
+static const char* capture_fail_reason = "";		// for the AI log: why start_capture() failed
+
 struct CaptureTown
 {
 	int town_recno;
@@ -296,10 +298,13 @@ int Nation::start_capture(int townRecno, int captureUnitRecno)
 
 	//---- see if we have generals in the most populated race, if so build a camp next to the town ----//
 
+	capture_fail_reason = "";
+
 	int rc = capture_build_camp(townRecno, majorityRace, captureUnitRecno);
 
-	AI_LOG(nation_recno, "CAPTURE", "town=%d owner=N%d pop=%d x=%d y=%d started=%d",
-		townRecno, townPtr->nation_recno, townPtr->population, townPtr->center_x, townPtr->center_y, rc ? 1 : 0);
+	AI_LOG(nation_recno, "CAPTURE", "town=%d owner=N%d pop=%d x=%d y=%d started=%d%s%s",
+		townRecno, townPtr->nation_recno, townPtr->population, townPtr->center_x, townPtr->center_y, rc ? 1 : 0,
+		rc ? "" : " reason=", rc ? "" : capture_fail_reason);
 
 	return rc;
 }
@@ -319,6 +324,7 @@ int Nation::capture_build_camp(int townRecno, int raceId, int captureUnitRecno)
 	if( !find_best_firm_loc(FIRM_CAMP, captureTown->loc_x1, captureTown->loc_y1, buildXLoc, buildYLoc) )
 	{
 		captureTown->no_neighbor_space = 1;
+		capture_fail_reason = "no_space";
 		return 0;
 	}
 
@@ -336,8 +342,12 @@ int Nation::capture_build_camp(int townRecno, int raceId, int captureUnitRecno)
 	if( !unitRecno )
 	{
 		//--- if we have plenty of cash and can use cash to decrease the resistance of the independent villagers ---//
+		//--- or can afford it: find a leader of the race, hire one or train one in one of our towns ---//
+		//--- (without a general of the village's race the AI left most villages alone; the build  ---//
+		//---  action waits for the training to finish)                                            ---//
 
-		if( should_use_cash_to_capture() )
+		if( should_use_cash_to_capture() ||
+			 ai_should_spend(30 + pref_territorial_cohesiveness/5, (float) TRAIN_SKILL_COST) )
 		{
 			char resultFlag;
 
@@ -349,13 +359,19 @@ int Nation::capture_build_camp(int townRecno, int raceId, int captureUnitRecno)
 		}
 
 		if( !unitRecno )
+		{
+			capture_fail_reason = "no_general";		// none to find, hire or train (or can't afford it)
 			return 0;
+		}
 	}
 
 	//--- if the picked unit is an overseer of an existng camp ---//
 
 	if( !mobilize_capturer(unitRecno) )
+	{
+		capture_fail_reason = "mobilize";
 		return 0;
+	}
 
 	//---------- add the action to the queue now ----------//
 

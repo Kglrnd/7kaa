@@ -27,6 +27,7 @@
 #include <ORACERES.h>
 #include <OTALKRES.h>
 #include <OWORLD.h>
+#include <OMISC.h>
 
 AiLog ai_log;
 
@@ -245,6 +246,84 @@ void AiLog::yearly_snapshot()
 
 	event(0, "WORLD", "plants=%d counted=%d limit=%d blocking=%d near_building=%d",
 		plantCount, world.plant_count, world.plant_limit, blockingCount, nearBuildingCount);
+
+	//------- territory: land under a kingdom's influence, independent villages left -------//
+
+	int landCount = 0, ownedCount = 0;
+
+	for( int y=0 ; y<world.max_y_loc ; y++ )
+	{
+		for( int x=0 ; x<world.max_x_loc ; x++ )
+		{
+			Location* locPtr = world.get_loc(x,y);
+
+			if( locPtr->sailable() )
+				continue;
+
+			landCount++;
+
+			if( locPtr->power_nation_recno )
+				ownedCount++;
+		}
+	}
+
+	int indepTowns = 0, indepPop = 0, nearCount = 0, nearRaceCount = 0, resistanceSum = 0, lowResistanceCount = 0;
+
+	for( int i=town_array.size() ; i>0 ; i-- )
+	{
+		if( town_array.is_deleted(i) || town_array[i]->nation_recno )
+			continue;
+
+		indepTowns++;
+		indepPop += town_array[i]->population;
+
+		//--- within 90 locations of a kingdom's town (the AI's capture range), and does that kingdom have the village's race ---//
+
+		Town* indepTown = town_array[i];
+		int   isNear = 0, hasRace = 0;
+
+		for( int j=town_array.size() ; j>0 ; j-- )
+		{
+			if( town_array.is_deleted(j) || !town_array[j]->nation_recno )
+				continue;
+
+			Town* ownTown = town_array[j];
+
+			if( ownTown->region_id != indepTown->region_id ||
+				 misc.points_distance(ownTown->center_x, ownTown->center_y, indepTown->center_x, indepTown->center_y) > 90 )
+				continue;
+
+			isNear = 1;
+
+			Nation* nationPtr = nation_array[ownTown->nation_recno];
+			int raceId = indepTown->majority_race();
+
+			for( int k=nationPtr->ai_town_count-1 ; k>=0 ; k-- )
+			{
+				if( town_array[ nationPtr->ai_town_array[k] ]->race_pop_array[raceId-1] > 0 )
+				{
+					hasRace = 1;
+					break;
+				}
+			}
+
+			if( hasRace )
+			{
+				int resistance = indepTown->average_resistance(ownTown->nation_recno);
+				resistanceSum += resistance;
+				if( resistance < 50 - nationPtr->pref_peacefulness/5 )
+					lowResistanceCount++;
+				break;
+			}
+		}
+
+		nearCount += isNear;
+		nearRaceCount += hasRace;
+	}
+
+	event(0, "TERRITORY", "land_owned=%d%% independent_towns=%d independent_pop=%d near=%d near_with_race=%d resistance=%d low_resistance=%d",
+		landCount ? 100*ownedCount/landCount : 0, indepTowns, indepPop, nearCount, nearRaceCount,
+		nearRaceCount ? resistanceSum/nearRaceCount : 0, lowResistanceCount);
 
 	fflush(fp);
 }
