@@ -111,6 +111,7 @@ public:
 	short			latitude;
 	char			weather_effect;
 	char			land_mass;
+	short			map_size;						// locations on each side of a new world, MIN_WORLD_SIZE..MAX_WORLD_SIZE in steps of 50
 
 	char			new_independent_town_emerge;
 	char		 	independent_town_resistance; 	// whether independent towns' defenders have higher combat levels

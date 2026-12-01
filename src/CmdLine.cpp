@@ -35,6 +35,8 @@ CmdLine::CmdLine()
 	enable_if = 1;
 	rnd = 0;
 	max_years = 0;
+	shot_days = 0;
+	shot_pending = 0;
 	ai_log_path = NULL;
 	balance_path = NULL;
 	demo_nation_count = 0;
@@ -114,6 +116,9 @@ static int set_startup_mode(StartupMode mode)
 //   RESAVE.SAV, it should be identical to the loaded file
 // -fps
 //   Show the frames per second in the game view
+// -shot <days>
+//   Take a screenshot (7Knn.BMP in the config directory) <days> after the
+//   start of a -demo game and quit (to look at the screen in tests)
 // -cfg <name>=<value>
 //   Set an option of config.txt, overriding the file
 // -aggr <n>
@@ -141,6 +146,7 @@ int CmdLine::init(int argc, char **argv)
 	const char *loadOption = "-load";
 	const char *saveTestOption = "-savetest";
 	const char *resaveOption = "-resave";
+	const char *shotOption = "-shot";
 
 	//--- find -demo -noif first, so errors in any option never open a dialog without display ---//
 
@@ -309,6 +315,12 @@ int CmdLine::init(int argc, char **argv)
 				return 0;
 			}
 			demo_aggressiveness = aggr;
+		}
+		else if( !strcmp(argv[i], shotOption) )
+		{
+			if( !have_arg(i, argc, shotOption) )
+				return 0;
+			shot_days = atoi(argv[++i]);
 		}
 		else if( !strcmp(argv[i], nationsOption) )
 		{

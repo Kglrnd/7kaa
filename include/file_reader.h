@@ -38,6 +38,7 @@ public:
    bool good() const;
    bool skip(size_t len);
    bool check_record_size(uint16_t expected_size);
+   uint16_t read_record_size();		// 0 if there is none or on error
 
    template <typename FileT, typename MemT>
    bool read(MemT *v)

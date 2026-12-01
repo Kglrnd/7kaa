@@ -270,7 +270,7 @@ void UnitArray::draw_dot()
 	const unsigned int excitedColorCount = 4;
 	char excitedColorArray[MAX_NATION+1][excitedColorCount];
 	short playerNationRecno = nation_array.player_recno;
-	short lineFromX, lineFromY, lineToX, lineToY;
+	int lineFromX, lineFromY, lineToX, lineToY;
 	int	resultNodeRecno, resultNodeCount;
 	ResultNode *resultNode1, *resultNode2;
 
@@ -337,10 +337,8 @@ void UnitArray::draw_dot()
 					//-----------------------------------------------------------//
 					if(unitPtr->cur_x_loc()!=unitPtr->go_x_loc() || unitPtr->cur_y_loc()!=unitPtr->go_y_loc())
 					{
-						lineFromX = MAP_X1 - world.map_matrix->top_x_loc + unitPtr->go_x_loc();
-						lineFromY = MAP_Y1 - world.map_matrix->top_y_loc + unitPtr->go_y_loc();
-						lineToX = MAP_X1 - world.map_matrix->top_x_loc + unitPtr->next_x_loc();
-						lineToY = MAP_Y1 - world.map_matrix->top_y_loc + unitPtr->next_y_loc();
+						world.map_matrix->map_xy(unitPtr->go_x_loc(), unitPtr->go_y_loc(), lineFromX, lineFromY);
+						world.map_matrix->map_xy(unitPtr->next_x_loc(), unitPtr->next_y_loc(), lineToX, lineToY);
 						vga_back.line(lineFromX, lineFromY, lineToX, lineToY, lineColor);
 					}
 
@@ -350,10 +348,8 @@ void UnitArray::draw_dot()
 					resultNode2 = resultNode1 + 1;
 					for(j=resultNodeRecno+1; j<=resultNodeCount; j++, resultNode1++, resultNode2++)
 					{
-						lineFromX = MAP_X1 - world.map_matrix->top_x_loc + resultNode2->node_x;
-						lineFromY = MAP_Y1 - world.map_matrix->top_y_loc + resultNode2->node_y;
-						lineToX = MAP_X1 - world.map_matrix->top_x_loc + resultNode1->node_x;
-						lineToY = MAP_Y1 - world.map_matrix->top_y_loc + resultNode1->node_y;
+						world.map_matrix->map_xy(resultNode2->node_x, resultNode2->node_y, lineFromX, lineFromY);
+						world.map_matrix->map_xy(resultNode1->node_x, resultNode1->node_y, lineToX, lineToY);
 						vga_back.line(lineFromX, lineFromY, lineToX, lineToY, lineColor);
 					}
 				}
@@ -364,12 +360,10 @@ void UnitArray::draw_dot()
 				{
 					resultNode1 = unitPtr->way_point_array;
 					resultNode2 = resultNode1+1;
-					lineToX = MAP_X1 - world.map_matrix->top_x_loc + resultNode1->node_x;
-					lineToY = MAP_Y1 - world.map_matrix->top_y_loc + resultNode1->node_y;
+					world.map_matrix->map_xy(resultNode1->node_x, resultNode1->node_y, lineToX, lineToY);
 					for(j=unitPtr->way_point_count-1; j>0; j--, resultNode1++, resultNode2++)
 					{
-						lineFromX = MAP_X1 - world.map_matrix->top_x_loc + resultNode2->node_x;
-						lineFromY = MAP_Y1 - world.map_matrix->top_y_loc + resultNode2->node_y;
+						world.map_matrix->map_xy(resultNode2->node_x, resultNode2->node_y, lineFromX, lineFromY);
 						anim_line.draw_line(&vga_back, lineFromX, lineFromY, lineToX, lineToY, 0, 2);
 						lineToX = lineFromX;
 						lineToY = lineFromY;

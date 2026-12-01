@@ -10781,3 +10781,7 @@ msgstr ""
 "jeden Monat. Ein voller Markt verkauft 25 % billiger, ein leerer 25 % teurer. "
 "Dörfer kaufen teure Produkte weniger. Erzeugung und Lager sind die Werte "
 "Ihres Reiches im letzten Monat."
+
+#: src/OGAMSING.cpp
+msgid "World Size"
+msgstr "Weltgröße"

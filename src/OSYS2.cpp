@@ -128,6 +128,16 @@ void Sys::process()
 		ai_log.event(0, "SAVETEST", "saved=%d frame=%u", ok, frame_count);
 	}
 
+	//------- -shot: take the screenshot of the last frame shown and quit -------//
+
+	if( cmd_line.shot_pending )
+	{
+		cmd_line.shot_pending = 0;
+		capture_screen();
+		signal_exit_flag = 2;
+		return;
+	}
+
 	//------- update frame count and is_sync_frame --------//
 
 	frame_count++;

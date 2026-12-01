@@ -25,6 +25,7 @@ src/OGAMEND.cpp
 src/OGAMHALL.cpp
 src/OGAMMAIN.cpp
 src/OGAMSCE2.cpp
+src/OGAMSING.cpp
 src/OGFILE.cpp
 src/OHELP.cpp
 src/OINFO.cpp

@@ -551,22 +551,6 @@ void FirmArray::draw_dot()
 
 		firmBuild = firm_res.get_build(firmPtr->firm_build_id);
 
-		int mapX1, mapY1, mapX2, mapY2;		// whole firm plus shadow must be inside the mini map section
-
-		if( !world.map_matrix->map_xy(firmPtr->loc_x1, firmPtr->loc_y1, mapX1, mapY1) ||
-			 !world.map_matrix->map_xy(firmPtr->loc_x1+firmBuild->loc_width, firmPtr->loc_y1+firmBuild->loc_height, mapX2, mapY2) )
-		{
-			continue;
-		}
-
-		writePtr = vgaBufPtr + mapY1*vgaBufPitch + mapX1;
-
-		nationColor = info.game_date - firmPtr->last_attacked_date > 2 ?
-			nationColorArray[firmPtr->nation_recno] :
-			excitedColorArray[firmPtr->nation_recno][sys.frame_count % excitedColorCount];
-
-		char shadowColor = (char) VGA_GRAY;
-
 		// ###### begin Gilbert 17/10 #######//
 		int	firmWidth = firmBuild->loc_width;
 		int	firmHeight = firmBuild->loc_height;
@@ -576,6 +560,25 @@ void FirmArray::draw_dot()
 			--firmWidth;		// all monster are all 4x4, may mixed with independent town on mini-map
 			--firmHeight;
 		}
+
+		int mapX1, mapY1, mapX2, mapY2;		// whole firm plus shadow must be inside the mini map
+
+		if( !world.map_matrix->map_xy(firmPtr->loc_x1, firmPtr->loc_y1, mapX1, mapY1) ||
+			 !world.map_matrix->map_xy(firmPtr->loc_x1+firmWidth, firmPtr->loc_y1+firmHeight, mapX2, mapY2) )
+		{
+			continue;
+		}
+
+		firmWidth  = MAX(1, mapX2-mapX1);		// in pixels, smaller on a larger world
+		firmHeight = MAX(1, mapY2-mapY1);
+
+		writePtr = vgaBufPtr + mapY1*vgaBufPitch + mapX1;
+
+		nationColor = info.game_date - firmPtr->last_attacked_date > 2 ?
+			nationColorArray[firmPtr->nation_recno] :
+			excitedColorArray[firmPtr->nation_recno][sys.frame_count % excitedColorCount];
+
+		char shadowColor = (char) VGA_GRAY;
 
 		for( y=firmHeight ; y>0 ; y--, writePtr+=vgaBufPitch-firmWidth )
 		{

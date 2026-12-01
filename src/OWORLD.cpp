@@ -146,6 +146,9 @@ void World::assign_map()
    map_matrix-> assign_map(loc_matrix, max_x_loc, max_y_loc );
 	zoom_matrix->assign_map(loc_matrix, max_x_loc, max_y_loc );
 
+	map_matrix->disp_x_loc = max_x_loc;		// the mini map always shows the whole world, shrunk if needed
+	map_matrix->disp_y_loc = max_y_loc;
+
    //-------- set the zoom area box on map matrix ------//
 
    map_matrix->cur_x_loc = 0;
@@ -518,15 +521,18 @@ void World::explore(int xLoc1, int yLoc1, int xLoc2, int yLoc2)
 
 				//-------- draw pixel ----------//
 
-				if( xLoc < map_matrix->top_x_loc || xLoc >= map_matrix->top_x_loc+MAP_WIDTH ||
-					 yLoc < map_matrix->top_y_loc || yLoc >= map_matrix->top_y_loc+MAP_HEIGHT )
-				{
-					continue;		// outside the section of the mini map shown
-				}
+				//--- on a larger world a pixel shows the top left location of its area ---//
 
-				writePtr = imageBuf+MAP_WIDTH*(yLoc-map_matrix->top_y_loc)+(xLoc-map_matrix->top_x_loc);
+				int mapX, mapY, pixelXLoc, pixelYLoc;
 
-				switch( world.map_matrix->map_mode )
+				map_matrix->map_xy(xLoc, yLoc, mapX, mapY);
+				map_matrix->map_loc(mapX, mapY, pixelXLoc, pixelYLoc);
+
+				writePtr = imageBuf + MAP_WIDTH*(mapY-MAP_Y1) + (mapX-MAP_X1);
+
+				int drawMode = pixelXLoc==xLoc && pixelYLoc==yLoc ? world.map_matrix->map_mode : -1;		// -1: another location's pixel, leave it
+
+				switch( drawMode )
 				{
 					case MAP_MODE_TERRAIN:
 						if( locPtr->fire_str() > 0)

@@ -129,3 +129,16 @@ not come back the same.
 
 -load <file> also continues any saved game without display (-noif) or
 with it, for example to measure a slow late game.
+
+
+Screenshots without a window
+----------------------------
+
+-shot <days> takes a screenshot of a -demo game <days> after its start and
+quits, to look at the screen (e.g. the mini map) in tests:
+
+  SDL_VIDEODRIVER=dummy SKDATA=data src/7kaa -demo -noaudio -speed 99 \
+      -rnd 5 -shot 700 -cfg map_size=400
+
+The picture is 7K00.BMP (7K01.BMP, ...) in the config directory, with the
+palette of the game screen.

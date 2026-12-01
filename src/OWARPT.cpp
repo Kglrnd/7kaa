@@ -127,15 +127,17 @@ void WarPointArray::draw_dot()
 		WarPoint *warPt = war_point + y * WARPOINT_ZONE_COLUMN;
 		for( x = 0; x < WARPOINT_ZONE_COLUMN; ++x, ++warPt)
 		{
-			if( warPt->strength > 0 &&		// only zones wholly inside the mini map section
+			if( warPt->strength > 0 &&		// only zones wholly inside the mini map
 				 world.map_matrix->map_xy(x*WARPOINT_ZONE_SIZE, y*WARPOINT_ZONE_SIZE, mapX1, mapY1) &&
 				 world.map_matrix->map_xy((x+1)*WARPOINT_ZONE_SIZE-1, (y+1)*WARPOINT_ZONE_SIZE-1, mapX2, mapY2) )
 			{
+				int crossSize = MIN(mapX2-mapX1, mapY2-mapY1) + 1;		// smaller on a larger world
+
 				writePtr = vgaBufPtr + vgaBufPitch * mapY1 + mapX1;
 				// draw a cross, UNEXPLORED_COLOR is not needed to check
 				unsigned char *map1Ptr = writePtr;
-				unsigned char *map2Ptr = writePtr + WARPOINT_ZONE_SIZE-2;
-				for( int i = 1; i < WARPOINT_ZONE_SIZE; ++i )
+				unsigned char *map2Ptr = writePtr + crossSize-2;
+				for( int i = 1; i < crossSize; ++i )
 				{
 					*map1Ptr = color;
 					*map2Ptr = color;

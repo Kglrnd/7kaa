@@ -103,6 +103,7 @@ void Config::default_game_setting()
 	latitude = 45;
 	weather_effect = 1;		// damage done by weather
 	land_mass = OPTION_MODERATE;
+	map_size = 200;
 
 	new_independent_town_emerge = 1;
 	independent_town_resistance = OPTION_MODERATE;
@@ -245,6 +246,7 @@ void Config::change_game_setting( Config &c )
 	latitude               = c.latitude;
 	weather_effect         = c.weather_effect;
 	land_mass              = c.land_mass;
+	map_size               = c.map_size;
 
 	new_independent_town_emerge = c.new_independent_town_emerge;
 	independent_town_resistance = c.independent_town_resistance;
@@ -432,7 +434,7 @@ int Config::load(const char *filename)
 	int retFlag = 0;
 
 	// check file size is the same
-	if( configFile.file_size() == 144 )
+	if( configFile.file_size() == 144 || configFile.file_size() == 146 )		// without or with map_size
 	{
 		retFlag = read_file(&configFile);
 	}

@@ -54,8 +54,10 @@ void World::generate_map()
 
 	//--- loc_matrix, first store terrain height, then world map icon id ---//
 
-   max_x_loc = config_adv.map_size;		// the size of a new world
-	max_y_loc = config_adv.map_size;
+   int mapSize = config_adv.map_size ? config_adv.map_size : config.map_size;		// -cfg map_size overrides the menu
+
+   max_x_loc = mapSize;		// the size of a new world
+	max_y_loc = mapSize;
 
    loc_matrix = (Location*) mem_resize( loc_matrix, MAX_WORLD_X_LOC * MAX_WORLD_Y_LOC * sizeof(Location) );
 /*

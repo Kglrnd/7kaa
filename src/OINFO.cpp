@@ -272,6 +272,14 @@ void Info::next_day()
 		cmd_line.save_test_pending = 1;
 	}
 
+	//------ -shot: take a screenshot at the start of the next frame and quit ------//
+
+	if( cmd_line.shot_days > 0 && game.game_mode == GAME_DEMO &&
+		 game_date == game_start_date + cmd_line.shot_days )
+	{
+		cmd_line.shot_pending = 1;
+	}
+
 	if( cmd_line.max_years > 0 && (game.game_mode == GAME_DEMO || cmd_line.startup_mode == STARTUP_LOAD) &&
 		 game_date >= game_start_date + cmd_line.max_years*365 )
 	{

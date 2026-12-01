@@ -570,7 +570,7 @@ void TownArray::draw_dot()
 
 		townLayout = town_res.get_layout(townPtr->layout_id);
 
-		int mapX1, mapY1, mapX2, mapY2;		// whole town plus shadow must be inside the mini map section
+		int mapX1, mapY1, mapX2, mapY2;		// whole town plus shadow must be inside the mini map
 
 		if( !world.map_matrix->map_xy(townPtr->loc_x1, townPtr->loc_y1, mapX1, mapY1) ||
 			 !world.map_matrix->map_xy(townPtr->loc_x1+STD_TOWN_LOC_WIDTH, townPtr->loc_y1+STD_TOWN_LOC_HEIGHT, mapX2, mapY2) )
@@ -578,12 +578,15 @@ void TownArray::draw_dot()
 			continue;
 		}
 
+		int townWidth  = MAX(1, mapX2-mapX1);		// in pixels, smaller on a larger world
+		int townHeight = MAX(1, mapY2-mapY1);
+
 		writePtr = vgaBufPtr + mapY1*vgaBufPitch + mapX1;
 
 		char shadowColor = (char) VGA_GRAY;
-		for( y=STD_TOWN_LOC_HEIGHT ; y>0 ; y--, writePtr+=vgaBufPitch-STD_TOWN_LOC_WIDTH )
+		for( y=townHeight ; y>0 ; y--, writePtr+=vgaBufPitch-townWidth )
 		{
-			for( x=STD_TOWN_LOC_WIDTH ; x>0 ; x--, writePtr++ )
+			for( x=townWidth ; x>0 ; x--, writePtr++ )
 			{
 				if( *writePtr != UNEXPLORED_COLOR )
 					*writePtr = nationColor;
@@ -592,7 +595,7 @@ void TownArray::draw_dot()
 			if( *(writePtr+vgaBufPitch) != UNEXPLORED_COLOR)
 				*(writePtr+vgaBufPitch) = shadowColor;
 		}
-		for( x = STD_TOWN_LOC_WIDTH ; x>0; x--)
+		for( x = townWidth ; x>0; x--)
 		{
 			if( *(++writePtr) != UNEXPLORED_COLOR )
 				*writePtr = shadowColor;

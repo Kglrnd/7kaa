@@ -229,7 +229,7 @@ void ConfigAdv::reset()
 {
 	ai_human_bias = 0;
 	dynamic_prices = 1;
-	map_size = 200;
+	map_size = 0;		// 0: the size chosen in the menu (Config::map_size)
 	ai_unite_by_surrender = 0;
 	firm_mobilize_civilian_aggressive = 0;
 	firm_migrate_stricter_rules = 1;

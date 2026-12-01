@@ -161,126 +161,100 @@ void MapMatrix::draw()
 //---------- Begin of function MapMatrix::draw_map ------------//
 // see also World::explore
 //
+// On a world larger than the mini map each pixel shows the location
+// in the top left corner of the area it covers.
+//
 void MapMatrix::draw_map()
 {
 	char* 	 writePtr  = vga_back.buf_ptr() + vga_back.buf_pitch() * image_y1 + image_x1;
 	int   	 lineRemain = vga_back.buf_pitch() - image_width;
-	int 		 x, y;
-	Location* locPtr = world.get_loc(top_x_loc, top_y_loc);
-	int		 locRemain = max_x_loc - image_width;		// locations right of the section shown
+	int 		 x, y, xLoc, yLoc;
+	Location* locPtr;
 	char*     nationColorArray = nation_array.nation_power_color_array;
 
 	//----------- draw map now ------------//
 
 	sys.yield();
 
-	int		 shadowMapDist = max_x_loc + 1;
 	int		 tileYOffset;
 	char		 tilePixel;
 	Location* northWestPtr;
 
-	switch(map_mode)
+	for( y=image_y1 ; y<=image_y2 ; y++, writePtr+=lineRemain )
 	{
-	case MAP_MODE_TERRAIN:
-		for( y=image_y1 ; y<=image_y2 ; y++, writePtr+=lineRemain, locPtr+=locRemain )
+		tileYOffset = (y & TERRAIN_TILE_Y_MASK) * TERRAIN_TILE_WIDTH;
+
+		for( x=image_x1 ; x<=image_x2 ; x++, writePtr++ )
 		{
-			tileYOffset = (y & TERRAIN_TILE_Y_MASK) * TERRAIN_TILE_WIDTH;
+			map_loc(x, y, xLoc, yLoc);
+			locPtr = world.get_loc(xLoc, yLoc);
 
-			for( x=image_x1 ; x<=image_x2 ; x++, writePtr++, locPtr++ )
+			if( !locPtr->explored() )
 			{
-				if( locPtr->explored() )
+				*writePtr = UNEXPLORED_COLOR;
+				continue;
+			}
+
+			switch(map_mode)
+			{
+			case MAP_MODE_TERRAIN:
+				if( locPtr->fire_str() > 0)
+					*writePtr = (char) FIRE_COLOR;
+
+				else if( locPtr->is_plant() )
+					*writePtr = plant_res.plant_map_color;
+
+				else
 				{
-					if( locPtr->fire_str() > 0)
-						*writePtr = (char) FIRE_COLOR;
+					tilePixel = terrain_res.get_map_tile(locPtr->terrain_id)[tileYOffset + (x & TERRAIN_TILE_X_MASK)];
 
-					else if( locPtr->is_plant() )
-						*writePtr = plant_res.plant_map_color;
-
+					if( xLoc == 0 || yLoc == 0 )
+					{
+						*writePtr = tilePixel;
+					}
 					else
 					{
-						tilePixel = terrain_res.get_map_tile(locPtr->terrain_id)[tileYOffset + (x & TERRAIN_TILE_X_MASK)];
+						northWestPtr = world.get_loc(xLoc-1, yLoc-1);
 
-						if( y == image_y1 || x == image_x1)
+						if( terrain_res[locPtr->terrain_id]->average_type >=
+							terrain_res[northWestPtr->terrain_id]->average_type)
 						{
 							*writePtr = tilePixel;
 						}
 						else
 						{
-							northWestPtr = locPtr - shadowMapDist;
-
-							if( terrain_res[locPtr->terrain_id]->average_type >=
-								terrain_res[northWestPtr->terrain_id]->average_type)
-							{
-								*writePtr = tilePixel;
-							}
-							else
-							{
-								*writePtr = (char) VGA_GRAY;
-							}
+							*writePtr = (char) VGA_GRAY;
 						}
 					}
 				}
+				break;
+
+			case MAP_MODE_SPOT:
+				if( locPtr->sailable() )
+					*writePtr = (char) 0x32;
+
+				else if( locPtr->has_hill() )
+					*writePtr = (char) V_BROWN;
+
 				else
-				{
-					*writePtr = UNEXPLORED_COLOR;
-				}
+					*writePtr = (char) VGA_GRAY+10;
+				break;
+
+			case MAP_MODE_POWER:
+				if( locPtr->sailable() )
+					*writePtr = (char) 0x32;
+
+				else if( locPtr->has_hill() )
+					*writePtr = (char) V_BROWN;
+
+				else if( locPtr->is_plant() )
+					*writePtr = (char) V_DARK_GREEN;
+
+				else
+					*writePtr = nationColorArray[locPtr->power_nation_recno];
+				break;
 			}
 		}
-		break;
-
-	case MAP_MODE_SPOT:
-		for( y=image_y1 ; y<=image_y2 ; y++, writePtr+=lineRemain, locPtr+=locRemain )
-		{
-			for( x=image_x1 ; x<=image_x2 ; x++, writePtr++, locPtr++ )
-			{
-				if( locPtr->explored() )
-				{
-					if( locPtr->sailable() )
-						*writePtr = (char) 0x32;
-
-					else if( locPtr->has_hill() )
-						*writePtr = (char) V_BROWN;
-
-//					else if( locPtr->is_plant() )
-//						*writePtr = (char) V_DARK_GREEN;
-
-					else
-						*writePtr = (char) VGA_GRAY+10;
-				}
-				else
-				{
-					*writePtr = UNEXPLORED_COLOR;
-				}
-			}
-		}
-		break;
-
-	case MAP_MODE_POWER:
-		for( y=image_y1 ; y<=image_y2 ; y++, writePtr+=lineRemain, locPtr+=locRemain )
-		{
-			for( x=image_x1 ; x<=image_x2 ; x++, writePtr++, locPtr++ )
-			{
-				if( locPtr->explored() )
-				{
-					if( locPtr->sailable() )
-						*writePtr = (char) 0x32;
-
-					else if( locPtr->has_hill() )
-						*writePtr = (char) V_BROWN;
-
-					else if( locPtr->is_plant() )
-						*writePtr = (char) V_DARK_GREEN;
-
-					else
-						*writePtr = nationColorArray[locPtr->power_nation_recno];
-				}
-				else
-				{
-					*writePtr = UNEXPLORED_COLOR;
-				}
-			}
-		}
-		break;
 	}
 
 	sys.yield();
@@ -295,12 +269,6 @@ void MapMatrix::draw_map()
 //
 void MapMatrix::disp()
 {
-	if( follow_view() )
-	{
-		draw();
-		last_map_mode = map_mode;
-	}
-
 	if( !just_drawn_flag )		// if the map has just been drawn in draw()
 	{
 		if( save_image_buf && map_mode==last_map_mode )
@@ -317,40 +285,6 @@ void MapMatrix::disp()
 //----------- End of function MapMatrix::disp ------------//
 
 
-//----------- Begin of function MapMatrix::follow_view ------------//
-//
-// On a world larger than the mini map, move the section shown so
-// that it contains the zoom view.
-//
-int MapMatrix::follow_view()
-{
-	int newTopX = top_x_loc, newTopY = top_y_loc;
-
-	if( cur_x_loc < top_x_loc || cur_x_loc+cur_cargo_width > top_x_loc+disp_x_loc )
-		newTopX = cur_x_loc + cur_cargo_width/2 - disp_x_loc/2;
-
-	if( cur_y_loc < top_y_loc || cur_y_loc+cur_cargo_height > top_y_loc+disp_y_loc )
-		newTopY = cur_y_loc + cur_cargo_height/2 - disp_y_loc/2;
-
-	if( newTopX + disp_x_loc > max_x_loc )
-		newTopX = max_x_loc - disp_x_loc;
-	if( newTopX < 0 )
-		newTopX = 0;
-	if( newTopY + disp_y_loc > max_y_loc )
-		newTopY = max_y_loc - disp_y_loc;
-	if( newTopY < 0 )
-		newTopY = 0;
-
-	if( newTopX == top_x_loc && newTopY == top_y_loc )
-		return 0;
-
-	top_x_loc = newTopX;
-	top_y_loc = newTopY;
-	return 1;
-}
-//----------- End of function MapMatrix::follow_view ------------//
-
-
 //----------- Begin of function MapMatrix::draw_square ------------//
 //
 // Calling sequences:
@@ -365,10 +299,12 @@ void MapMatrix::draw_square()
 
 	static int squareFrameCount=0, squareFrameStep=1;
 
-	int x1=image_x1+(cur_x_loc-top_x_loc)*loc_width;
-	int y1=image_y1+(cur_y_loc-top_y_loc)*loc_height;
-	int x2=x1+cur_cargo_width *loc_width-1;
-	int y2=y1+cur_cargo_height*loc_height-1;
+	int x1, y1, x2, y2;
+
+	map_xy(cur_x_loc, cur_y_loc, x1, y1);
+	map_xy(cur_x_loc+cur_cargo_width, cur_y_loc+cur_cargo_height, x2, y2);
+	x2--;
+	y2--;
 
 	vga_back.rect( x1, y1, x2, y2, 1, VGA_YELLOW + squareFrameCount );
 
@@ -452,8 +388,8 @@ int MapMatrix::detect_area()
 	if( mouse.single_click( image_x1,image_y1,image_x2,image_y2 ) ||
 		 mouse.press_area( image_x1,image_y1,image_x2,image_y2, LEFT_BUTTON ) )
 	{
-		int xLoc = top_x_loc + (mouse.cur_x-image_x1)/loc_width;
-		int yLoc = top_y_loc + (mouse.cur_y-image_y1)/loc_height;
+		int xLoc, yLoc;
+		map_loc(mouse.cur_x, mouse.cur_y, xLoc, yLoc);
 
 		//-- if only single click, don't highlight new firm, only new area --//
 

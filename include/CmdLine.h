@@ -51,6 +51,8 @@ struct CmdLine
 	int		demo_nation_count;	// number of kingdoms in a -demo game (0 = default)
 	int		save_test_days;		// -savetest: save the game this many days after the start (0 = no)
 	int		save_test_pending;	// the save of -savetest is done at the start of the next frame
+	int		shot_days;			// -shot: take a screenshot this many days after the start and quit (0 = no)
+	int		shot_pending;		// the screenshot of -shot is taken at the start of the next frame
 	const char	*load_path;		// -load: saved game to load and continue
 	int		resave;				// -resave: save the loaded game again at once to RESAVE.SAV (save/load test)
 	StartupMode	startup_mode;

@@ -26,6 +26,8 @@
 #include <OSYS.h>
 #include <OMOUSE.h>
 #include <OFONT.h>
+#include <OWORLDMT.h>
+#include <gettext.h>
 #include <OIMGRES.h>
 #include <ORACERES.h>
 #include <OINFO.h>
@@ -116,6 +118,7 @@ void Game::single_player_game(int noAI)
 
 // define bit flag for refreshFlag
 static void disp_virtual_button(ButtonCustom *, int);
+static void paint_map_size_row(int rawSiteRowY, int rowY);
 static void disp_virtual_tick(ButtonCustom *, int);
 
 #define SGOPTION_PAGE           0x40000000
@@ -141,6 +144,7 @@ static void disp_virtual_tick(ButtonCustom *, int);
 #define SGOPTION_TOWN_EMERGE    0x00100000
 #define SGOPTION_KINGDOM_EMERGE 0x00200000
 #define SGOPTION_RANDOM_EVENT   0x00400000
+#define SGOPTION_MAP_SIZE       0x00800000
 #define SGOPTION_CLEAR_ENEMY    0x01000000
 #define SGOPTION_CLEAR_MONSTER  0x02000000
 #define SGOPTION_ENOUGH_PEOPLE  0x04000000
@@ -436,6 +440,18 @@ static int select_option()
 			disp_virtual_button, ButtonCustomPara(&randomEventGroup, i), 0, 0);
 	}
 
+	// --------- initialize map_size buttons (a row added below the original ones) --------//
+
+	enum { MAP_SIZE_ROW_Y = 124+324 };		// offsetY + one row below random events
+
+	ButtonCustom mapSizeInc, mapSizeDec;
+	mapSizeInc.create( 368, MAP_SIZE_ROW_Y,
+		368+COLOR_OPTION_X_SPACE-1, MAP_SIZE_ROW_Y+COLOR_OPTION_HEIGHT-1,
+		disp_virtual_button, ButtonCustomPara(NULL,0));
+	mapSizeDec.create( 403, MAP_SIZE_ROW_Y,
+		403+COLOR_OPTION_X_SPACE-1, MAP_SIZE_ROW_Y+COLOR_OPTION_HEIGHT-1,
+		disp_virtual_button, ButtonCustomPara(NULL,0));
+
 	// ---------- initialize goal buttons ----------//
 
 	ButtonCustom clearEnemyButton, clearMonsterButton, enoughPeopleButton, enoughIncomeButton, enoughScoreButton, timeLimitButton;
@@ -591,6 +607,7 @@ static int select_option()
 				{
 					image_menu.put_to_buf( &vga_back, "SPG-O2");
 					image_menu.put_back( 234, 15, menuTitleBitmap);
+					paint_map_size_row(offsetY+100, MAP_SIZE_ROW_Y);
 					vga_util.blt_buf(0,0,VGA_WIDTH-1,VGA_HEIGHT-1,0);
 				}
 				if( refreshFlag & SGOPTION_RAW )
@@ -599,6 +616,13 @@ static int select_option()
 						misc.format(tempConfig.start_up_raw_site), 1);
 					rawSiteInc.paint();
 					rawSiteDec.paint();
+				}
+				if( refreshFlag & SGOPTION_MAP_SIZE )
+				{
+					font_san.center_put(334, MAP_SIZE_ROW_Y+5, 334+31, MAP_SIZE_ROW_Y+5+21,
+						misc.format(tempConfig.map_size), 1);
+					mapSizeInc.paint();
+					mapSizeDec.paint();
 				}
 				if( refreshFlag & SGOPTION_NEAR_RAW )
 					nearRawGroup.paint(1-tempConfig.start_up_has_mine_nearby);
@@ -828,6 +852,16 @@ static int select_option()
 				refreshFlag |= SGOPTION_RAW | SGOPTION_DIFFICULTY;
 
 			}
+			else if( mapSizeInc.detect() )
+			{
+				tempConfig.map_size = MIN(MAX_WORLD_SIZE, tempConfig.map_size+50);
+				refreshFlag |= SGOPTION_MAP_SIZE;
+			}
+			else if( mapSizeDec.detect() )
+			{
+				tempConfig.map_size = MAX(MIN_WORLD_SIZE, tempConfig.map_size-50);
+				refreshFlag |= SGOPTION_MAP_SIZE;
+			}
 			else if( nearRawGroup.detect() >= 0)
 			{
 				tempConfig.start_up_has_mine_nearby = nearRawGroup[nearRawGroup()].custom_para.value;
@@ -1048,6 +1082,29 @@ static int select_option()
 	#error
 #endif
 #undef Y_SHIFT_FLAG
+
+//------- Begin of function paint_map_size_row -------//
+//
+// The option pages are pictures with the labels and buttons painted in.
+// The world size row is not in the picture: copy the number box and the
+// +/- buttons of the raw site row to <rowY> and write the label, all on
+// the back buffer.
+//
+static void paint_map_size_row(int rawSiteRowY, int rowY)
+{
+	const int x1 = 332, x2 = 403+COLOR_OPTION_X_SPACE-1, height = COLOR_OPTION_HEIGHT;
+	char* bufPtr = vga_back.buf_ptr();
+	int   pitch  = vga_back.buf_pitch();
+
+	for( int y=0 ; y<height ; y++ )
+		memcpy( bufPtr+(rowY+y)*pitch+x1, bufPtr+(rawSiteRowY+y)*pitch+x1, x2-x1+1 );
+
+	vga.use_back();
+	font_std.put( 141, rowY+9, _("World Size") );		// closest to the painted labels
+	vga.use_front();
+}
+//------- End of function paint_map_size_row -------//
+
 
 static void disp_virtual_button(ButtonCustom *button, int)
 {

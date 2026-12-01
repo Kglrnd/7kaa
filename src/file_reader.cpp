@@ -77,6 +77,19 @@ bool FileReader::skip(size_t len)
    return this->ok;
 }
 
+uint16_t FileReader::read_record_size()
+{
+   uint16_t rec_size;
+
+   if (this->original_type != File::STRUCTURED)
+      return 0;
+
+   if (!this->read<uint16_t>(&rec_size))
+      return 0;
+
+   return rec_size;
+}
+
 bool FileReader::check_record_size(uint16_t expected_size)
 {
    uint16_t rec_size;

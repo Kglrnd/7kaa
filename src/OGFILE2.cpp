@@ -1259,13 +1259,21 @@ static void visit_config(Visitor *v, Config *cfg)
 	visit<int8_t>(v, &cfg->fog_mask_method);
 }
 
-enum { CONFIG_RECORD_SIZE = 144 };
+// CONFIG.DAT and saved games before map_size had 144 bytes of settings
+enum { CONFIG_RECORD_SIZE_OLD = 144, CONFIG_RECORD_SIZE = 146 };
+
+template <typename Visitor>
+static void visit_config_with_map_size(Visitor *v, Config *cfg)
+{
+	visit_config(v, cfg);
+	visit<int16_t>(v, &cfg->map_size);
+}
 
 //-------- Start of function Config::write_file -------------//
 //
 int Config::write_file(File* filePtr)
 {
-	return write_with_record_size(filePtr, this, &visit_config<FileWriterVisitor>,
+	return write_with_record_size(filePtr, this, &visit_config_with_map_size<FileWriterVisitor>,
 											CONFIG_RECORD_SIZE);
 }
 //--------- End of function Config::write_file ---------------//
@@ -1289,9 +1297,24 @@ int Config::read_file(File* filePtr, int keepSysSettings)
 	if (!r.init(filePtr))
 		return 0;
 
-	r.check_record_size(CONFIG_RECORD_SIZE);
+	uint16_t recordSize = r.read_record_size();
+
+	if( recordSize == 0 )		// CONFIG.DAT has no record size, it is the whole file
+		recordSize = (uint16_t) filePtr->file_size();
+
+	if( recordSize != CONFIG_RECORD_SIZE && recordSize != CONFIG_RECORD_SIZE_OLD )
+		return 0;
+
 	v.init(&r);
 	visit_config(&v, this);
+
+	if( recordSize == CONFIG_RECORD_SIZE )
+		visit<int16_t>(&v, &map_size);
+	else
+		map_size = MIN_WORLD_SIZE;
+
+	if( map_size < MIN_WORLD_SIZE || map_size > MAX_WORLD_SIZE )
+		map_size = MIN_WORLD_SIZE;
 
 	if( keepSysSettings )
 	{
