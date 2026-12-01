@@ -58,7 +58,10 @@ export work top bin config
 seq "$first" $((first + count - 1)) | xargs -P "$jobs" -I{} bash -c 'scan_one {}' > "$work/all.txt"
 
 echo "Scanned $(wc -l < "$work/all.txt") maps with the settings in $config"
-head -1 "$work/all.txt" | grep -o "ai_count=.*"
+head -1 "$work/all.txt" | grep -o "ai_count=.*" |
+	awk '{ split("Normans Maya Greeks Vikings Persians Chinese Japanese Egyptians Mughuls Zulus", r, " ");
+	       match($0, /race=[0-9]+/); id = substr($0, RSTART+5, RLENGTH-5) + 0;
+	       print $0 "  (" (id ? r[id] : "random") ")" }'
 echo
 
 awk -v minsize="$minsize" -v minvillages="$minvillages" -v minlairs="$minlairs" '

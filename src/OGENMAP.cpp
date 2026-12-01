@@ -30,6 +30,7 @@
 #include <OVGA.h>
 #include <OTERRAIN.h>
 #include <OWORLD.h>
+#include <OINFO.h>
 #include <ConfigAdv.h>
 #include <AiLog.h>
 #include <OPLASMA.h>
@@ -246,7 +247,8 @@ void World::generate_map()
 			if( !loc_matrix[i].sailable() )
 				landCount++;
 		}
-		AI_LOG(0, "MAP", "size=%dx%d land=%d%%", max_x_loc, max_y_loc, landCount*100/(max_x_loc*max_y_loc));
+		AI_LOG(0, "MAP", "map_id=%d size=%dx%d land=%d%% race=%d", info.random_seed, max_x_loc, max_y_loc,
+			landCount*100/(max_x_loc*max_y_loc), config.race_id);
 	}
 	curGenMapSteps++;			// 7
 	if( dispProgress )
