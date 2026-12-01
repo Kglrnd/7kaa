@@ -670,7 +670,16 @@ void FirmCamp::think_capture()
 			if( think_capture_use_spy(targetTown) )
 				return;
 
-			if( defenseCombatLevel > 100+ownNation->pref_military_courage &&
+			//--- The original check below ignored our own strength: once the resistance ---//
+			//--- stopped falling, a camp facing many defenders waited forever. Attack    ---//
+			//--- when the troop is clearly strong enough (the ratio ai_capture_          ---//
+			//--- independent_town() recruits for).                                     ---//
+
+			int strongEnough = total_combat_level() >=
+									 defenseCombatLevel * (150+ownNation->pref_force_projection/2) / 100;
+
+			if( !strongEnough &&
+				 defenseCombatLevel > 100+ownNation->pref_military_courage &&
 				 resistanceDiff > (100-ownNation->pref_peacefulness)/5  )		// depending on the peacefulness, the nation won't attack if resistance > (0-20)
 			{
 				return;
