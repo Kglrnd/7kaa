@@ -54,6 +54,11 @@ public:
 	int	ai_monster_start_years;				// AI kingdoms attack no monster lairs before this many years of play
 	int	ai_monster_force_pct;					// AI attacks a lair with this percent of its strength (classic 150)
 	int	ai_monster_range;							// AI attacks only lairs within this distance of its largest town, nearest first (0 = classic: any)
+	int	monster_early_toughness_pct;			// lairs and monsters near them take 1/(this/100) of the damage at the start ...
+	int	monster_early_years;						// ... fading to normal after this many years
+	int	monster_attack_gap_days;				// after a lair attacked a kingdom, no lair attacks it for this many days
+	float	monster_early_factor();					// current toughness factor (1 = normal)
+
 	int	ai_marine_start_years;					// AI kingdoms build no harbors and ships before this many years of play
 
 	int	hero_points_pct;							// Seat of Power: speed of the hero bar in percent of the god's pray points, 0 = no heroes

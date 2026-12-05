@@ -69,7 +69,8 @@ int Nation::think_attack_monster()
 	if( !targetFirmRecno )
 		return 0;
 
-	targetCombatLevel = targetCombatLevel * balance.ai_monster_force_pct / 100;		// classic: X 150%
+	targetCombatLevel = (int) (targetCombatLevel * balance.ai_monster_force_pct / 100		// classic: X 150%
+							  * balance.monster_early_factor());		// lairs are tough in the early game
 
 	//--- we need to use veteran soldiers to attack powerful monsters ---//
 

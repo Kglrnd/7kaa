@@ -21,6 +21,8 @@
 //Filename    : OF_MONS.CPP
 //Description : Fryhtan Lair
 
+#include <OBALANCE.h>
+#include <AiLog.h>
 #include <OINFO.h>
 #include <OVGA.h>
 #include <vga_util.h>
@@ -62,6 +64,8 @@ void FirmMonster::init_derived()
 	memset( &monster_king, 0, sizeof(monster_king) );
 	// ##### patch end Gilbert 21/1 #######//
 	memset( monster_general_array, 0, sizeof(monster_general_array) );
+
+	memset( last_attack_date, 0, sizeof(last_attack_date) );
 	waiting_soldier_count = 0;
 
 	defending_king_count = 0;
@@ -1169,6 +1173,35 @@ int FirmMonster::think_expansion()
 //------ End of function FirmMonster::think_expansion ---------//
 
 
+//------- Begin of function FirmMonster::recently_attacked -------//
+//
+// Whether any lair has attacked the given kingdom in the last
+// monster.attack_gap_days days: the attacks are spread over the kingdoms.
+//
+int FirmMonster::recently_attacked(int nationRecno)
+{
+	if( !nationRecno || balance.monster_attack_gap_days <= 0 )
+		return 0;
+
+	for( int i=firm_array.size() ; i>0 ; i-- )
+	{
+		if( firm_array.is_deleted(i) || firm_array[i]->firm_id != FIRM_MONSTER )
+			continue;
+
+		FirmMonster* lairPtr = (FirmMonster*) firm_array[i];
+
+		if( lairPtr->last_attack_date[nationRecno-1] &&
+			 info.game_date - lairPtr->last_attack_date[nationRecno-1] < balance.monster_attack_gap_days )
+		{
+			return 1;
+		}
+	}
+
+	return 0;
+}
+//-------- End of function FirmMonster::recently_attacked -------//
+
+
 //------- Begin of function FirmMonster::think_attack_human -------//
 //
 int FirmMonster::think_attack_human()
@@ -1215,7 +1248,7 @@ int FirmMonster::think_attack_human()
 
 		firmPtr = firm_array[firmRecno];
 
-		if( firmPtr->region_id == region_id )
+		if( firmPtr->region_id == region_id && !recently_attacked(firmPtr->nation_recno) )
 		{
 			targetXLoc = firmPtr->loc_x1;
 			targetYLoc = firmPtr->loc_y1;
@@ -1232,7 +1265,7 @@ int FirmMonster::think_attack_human()
 
 		townPtr = town_array[townRecno];
 
-		if( townPtr->nation_recno && townPtr->region_id == region_id )
+		if( townPtr->nation_recno && townPtr->region_id == region_id && !recently_attacked(townPtr->nation_recno) )
 		{
 			targetXLoc = townPtr->loc_x1;
 			targetYLoc = townPtr->loc_y1;
@@ -1252,6 +1285,11 @@ int FirmMonster::think_attack_human()
 
 	if( patrol_unit_count > 0 )
 	{
+		if( targetNationRecno )
+			last_attack_date[targetNationRecno-1] = info.game_date;
+
+		ai_log.event(targetNationRecno, "LAIR_ATTACK", "lair=%d units=%d x=%d y=%d", firm_recno, patrol_unit_count, targetXLoc, targetYLoc);
+
 		set_hostile_nation(targetNationRecno);
 		// ##### patch begin Gilbert 5/8 #######//
 		unit_array.attack(targetXLoc, targetYLoc, 0, patrol_unit_array, patrol_unit_count, COMMAND_AI, 0);

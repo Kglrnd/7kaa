@@ -24,6 +24,8 @@
 
 #include <ALL.h>
 #include <OBALANCE.h>
+
+enum { MONSTER_HOME_RANGE = 10 };		// monsters this near their lair defend it
 #include <AiLog.h>
 #include <ORACERES.h>
 #include <ONEWS.h>
@@ -176,6 +178,16 @@ void Unit::hit_target(Unit* parentUnit, Unit* targetUnit, float attackDamage, sh
 				hitDamage = MIN(attackDamage,ONE_OVER_ATTACK_SLOW_DOWN);  // in case attackDamage = 0, no hit_point is reduced
 
 			hitDamage = MAX(hitDamage, attackDamage * balance.armor_min_damage_pct / 100);
+
+			//--- monsters at home are tough in the early game (balance.txt monster.early_toughness) ---//
+
+			if( targetUnit->unit_mode == UNIT_MODE_MONSTER && !firm_array.is_deleted(targetUnit->unit_mode_para) )
+			{
+				Firm* lairPtr = firm_array[targetUnit->unit_mode_para];
+
+				if( misc.points_distance(targetUnit->next_x_loc(), targetUnit->next_y_loc(), lairPtr->center_x, lairPtr->center_y) <= MONSTER_HOME_RANGE )
+					hitDamage /= balance.monster_early_factor();
+			}
 
 			targetUnit->hit_points -= hitDamage;
 #ifdef DEBUG
@@ -644,6 +656,9 @@ void Unit::hit_firm(Unit* attackUnit, int targetXLoc, int targetYLoc, float atta
 	// ###### end Gilbert 6/10 #######//
 
 	//---------- damage to the firm ------------//
+
+	if( targetFirm->firm_id == FIRM_MONSTER )
+		attackDamage /= balance.monster_early_factor();		// lairs are tough in the early game
 
 	targetFirm->hit_points -= attackDamage/3;		// /3 so that it takes longer to destroy a firm
 

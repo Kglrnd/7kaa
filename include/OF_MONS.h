@@ -95,9 +95,15 @@ public:
 	char 	patrol_unit_count;              	// for AI to get the recno of the patrol units
 	short	patrol_unit_array[MAX_SOLDIER_PER_GENERAL+1];
 
+	//--- the last attack of this lair (new fields at the end: older saved games read them as 0) ---//
+
+	int32_t last_attack_date[MAX_NATION];		// date of this lair's last attack on each kingdom
+
 public:
 	void	init_derived();
 	void  deinit_derived();
+
+	static int recently_attacked(int nationRecno);
 
 	~FirmMonster();
 

@@ -30,6 +30,7 @@
 //   persian_god.heal | .power_pray | .range
 //   phoenix.fire_damage | .building_damage | .fire_radius | .fire_interval | .exist_pray
 //   armor_min_damage  = <percent>  a hit does at least this part of its damage
+//   monster.early_toughness | .early_years | .attack_gap_days
 //   ai.marine_start_years | ai.monster_start_years | ai.monster_force | ai.monster_range
 //   hero.points | .cooldown_days | .hit_points | .damage | .recover
 //
@@ -38,6 +39,7 @@
 
 #include <ALL.h>
 #include <OBALANCE.h>
+#include <OINFO.h>
 #include <ORACERES.h>
 #include <OUNITRES.h>
 #include <OGODRES.h>
@@ -85,6 +87,9 @@ void Balance::reset()
 
 	ai_marine_start_years = 0;		// classic: from the start
 	ai_monster_start_years = 0;
+	monster_early_toughness_pct = 100;
+	monster_early_years = 10;
+	monster_attack_gap_days = 0;
 	ai_monster_force_pct = 150;
 	ai_monster_range = 0;
 	armor_min_damage_pct = 0;		// classic: armor can take off all but 1/4 hit point
@@ -184,6 +189,12 @@ int Balance::load(const char *fileName)
 			phoenix_fire_interval = value > 0 ? value : 1;
 		else if( !strcmp(key, "armor_min_damage") )
 			armor_min_damage_pct = MAX(0, MIN(100, value));
+		else if( !strcmp(key, "monster.early_toughness") )
+			monster_early_toughness_pct = MAX(100, value);
+		else if( !strcmp(key, "monster.early_years") )
+			monster_early_years = MAX(1, value);
+		else if( !strcmp(key, "monster.attack_gap_days") )
+			monster_attack_gap_days = MAX(0, value);
 		else if( !strcmp(key, "ai.monster_start_years") )
 			ai_monster_start_years = MAX(0, value);
 		else if( !strcmp(key, "ai.monster_force") )
@@ -280,3 +291,24 @@ float Balance::attack_factor(int raceId, int combatLevel, int isSpecialAttack)
 	return pct / 100;
 }
 //------- End of function Balance::attack_factor -------//
+
+
+//------- Begin of function Balance::monster_early_factor -------//
+//
+// Lairs are meant for the later game: at the start the lairs and the
+// monsters near them take only 1/factor of the damage; the factor falls
+// to 1 after monster_early_years.
+//
+float Balance::monster_early_factor()
+{
+	if( monster_early_toughness_pct <= 100 )
+		return 1.0f;
+
+	float years = (float) (info.game_date - info.game_start_date) / 365;
+
+	if( years >= monster_early_years )
+		return 1.0f;
+
+	return 1.0f + (monster_early_toughness_pct - 100) / 100.0f * (1.0f - years / monster_early_years);
+}
+//------- End of function Balance::monster_early_factor -------//

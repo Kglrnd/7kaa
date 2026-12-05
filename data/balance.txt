@@ -145,3 +145,18 @@ hero.recover       = 300	# healing speed in percent
 ai.monster_start_years = 5	# no AI attacks on lairs before year 5, 0 = classic
 ai.monster_force       = 400	# percent of the lair's strength, classic 150
 ai.monster_range       = 50	# only lairs this near its largest town, 0 = classic (any, farthest first)
+
+#--------------------------------------------------------------------#
+# Monster lairs are for the later game
+#
+# At the start, lairs and the monsters within 10 locations of their lair
+# take only 1/3 of the damage, fading to normal by year 10. The AI takes
+# this into account when it plans an attack. Lair attacks are spread
+# over the kingdoms: after a lair attacked a kingdom, no lair attacks it
+# for a while (36 games with angry monsters: attacks on the same kingdom
+# within 120 days 16% -> 0%, lairs destroyed by year 10: 50 -> 29).
+#--------------------------------------------------------------------#
+
+monster.early_toughness = 300	# percent at the start, 100 = classic
+monster.early_years     = 10	# back to normal after this many years
+monster.attack_gap_days = 120	# days before another lair attacks the same kingdom, 0 = classic
