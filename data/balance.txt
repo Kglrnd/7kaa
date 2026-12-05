@@ -24,27 +24,44 @@
 soldier_armor = 1
 
 #--------------------------------------------------------------------#
+# Armor takes a fixed amount off every hit. Untrained soldiers do only 3
+# to 6 damage per hit, so against armor 6 or 7 almost nothing was left
+# and numbers did not count: 32 soldiers at level 20 lost to 8 at level
+# 80 in 69% of the fights. Now a hit always does at least this percent
+# of its damage (0 = classic). With 60: the 32 win 82%, against 8 at
+# level 50 always.
+#--------------------------------------------------------------------#
+
+armor_min_damage = 60
+
+#--------------------------------------------------------------------#
 # Soldiers
 #
-# Only the outliers have been corrected, so that every race wins 35% to
-# 65% of its duels against the others (tools/duel-matrix.sh, 20 soldiers
-# per side, combat levels 20, 50, 80 and 100). Without these values and
+# Tuned so that every race wins about 35% to 65% of its duels against
+# the others (tools/duel-matrix.sh, 20 soldiers per side, combat levels
+# 10, 20, 30, 50, 80 and 100, with armor_min_damage = 60: 43% to 66%).
+#
+# <race>.attack_100 (optional) is the attack at combat level 100, the
+# value blends from <race>.attack at level 0. Not used yet: the races are
+# still strong at different levels (Persians early, Vikings late).
+#
+# Earlier measurement, before armor_min_damage (levels 20-100). Without these values and
 # with soldier_armor = 1, the duel win rates were: Viking 80%, Norman 79%,
 # Greek 72%, Japanese 69%, Maya 53%, Mughul 47%, Chinese 43%, Zulu 31%,
 # Egyptian 18%, Persian 8%. In the classic game (armor 4 for all):
 # Maya 100%, Viking 85%, ..., Persian 29%, Egyptian 25%.
 #--------------------------------------------------------------------#
 
-norman.attack   = 85
-maya.attack     = 88
-greek.attack    = 65
-viking.attack   = 88
-persian.attack  = 135
+norman.attack   = 111
+maya.attack     = 86
+greek.attack    = 70
+viking.attack   = 99
+persian.attack  = 110
 chinese.attack  = 100
-japanese.attack = 84
-egyptian.attack = 118
-mughul.attack   = 100
-zulu.attack     = 113
+japanese.attack = 103
+egyptian.attack = 125
+mughul.attack   = 104
+zulu.attack     = 138
 
 #--------------------------------------------------------------------#
 # Special attacks

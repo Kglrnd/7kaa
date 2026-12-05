@@ -21,6 +21,7 @@
 //Filename    : ONATION.CPP
 //Description : Object Nation - part 1
 
+#include <CmdLine.h>
 #include <OSTR.h>
 #include <AiLog.h>
 #include <OSYS.h>
@@ -741,9 +742,10 @@ void NationBase::next_day()
 	
 #endif
 
-	//------ check if this nation has won the game -----//
+	//------ check if this nation has won the game (not in -duel balancing runs) -----//
 
-	check_win();
+	if( cmd_line.startup_mode != STARTUP_DUEL )
+		check_win();
 
 	//-- if the player still hasn't selected a unit to succeed the died king, declare defeated if the all units are killed --//
 

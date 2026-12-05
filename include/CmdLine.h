@@ -45,9 +45,12 @@ struct CmdLine
 	const char	*ai_log_path;
 	const char	*balance_path;	// balance file, default balance.txt in the game data directory
 	int		demo_aggressiveness;	// AI aggressiveness in a -demo game (0 = keep setting)
+	enum { DUEL_MONSTER_BASE = 100 };	// -duel: a race of 101 to 113 is the monster 1 to 13
 	int		duel_race[2];		// -duel: race ids of the two armies
 	int		duel_count;			// -duel: soldiers per army
 	int		duel_combat_level;	// -duel: combat level of the soldiers
+	int		duel_count_b;		// -duel: soldiers of the second army (default: duel_count)
+	int		duel_combat_level_b;	// -duel: combat level of the second army (default: duel_combat_level)
 	int		demo_nation_count;	// number of kingdoms in a -demo game (0 = default)
 	int		save_test_days;		// -savetest: save the game this many days after the start (0 = no)
 	int		save_test_pending;	// the save of -savetest is done at the start of the next frame

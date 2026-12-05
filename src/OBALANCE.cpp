@@ -29,6 +29,7 @@
 //   soldier_armor     = 1|0          soldiers use their own armor
 //   persian_god.heal | .power_pray | .range
 //   phoenix.fire_damage | .building_damage | .fire_radius | .fire_interval | .exist_pray
+//   armor_min_damage  = <percent>  a hit does at least this part of its damage
 //   ai.marine_start_years
 //   hero.points | .cooldown_days | .hit_points | .damage | .recover
 //
@@ -64,6 +65,7 @@ void Balance::reset()
 	for( int i=0 ; i<=MAX_RACE ; i++ )
 	{
 		race_attack_pct[i] = 100;
+		race_attack_100_pct[i] = CLASSIC;
 		race_armor[i] = CLASSIC;
 		race_hit_points_pct[i] = 100;
 		race_special_attack_pct[i] = 100;
@@ -82,6 +84,7 @@ void Balance::reset()
 	phoenix_exist_pray = CLASSIC;
 
 	ai_marine_start_years = 0;		// classic: from the start
+	armor_min_damage_pct = 0;		// classic: armor can take off all but 1/4 hit point
 
 	hero_points_pct = 0;			// no heroes in the classic game
 	hero_cooldown_days = 730;
@@ -150,6 +153,8 @@ int Balance::load(const char *fileName)
 
 		if( raceId && !strcmp(dot+1, "attack") )
 			race_attack_pct[raceId] = value;
+		else if( raceId && !strcmp(dot+1, "attack_100") )
+			race_attack_100_pct[raceId] = value;
 		else if( raceId && !strcmp(dot+1, "armor") )
 			race_armor[raceId] = value;
 		else if( raceId && !strcmp(dot+1, "hit_points") )
@@ -174,6 +179,8 @@ int Balance::load(const char *fileName)
 			phoenix_exist_pray = value;
 		else if( !strcmp(key, "phoenix.fire_interval") )
 			phoenix_fire_interval = value > 0 ? value : 1;
+		else if( !strcmp(key, "armor_min_damage") )
+			armor_min_damage_pct = MAX(0, MIN(100, value));
 		else if( !strcmp(key, "ai.marine_start_years") )
 			ai_marine_start_years = value > 0 ? value : 0;
 		else if( !strcmp(key, "hero.points") )
@@ -211,23 +218,7 @@ void Balance::apply()
 		{
 			UnitInfo* unitInfo = unit_res[ race_res[raceId]->basic_unit_id ];
 
-			//------- attack damage -------//
-
-			for( int i=0 ; i<unitInfo->attack_count ; i++ )
-			{
-				AttackInfo* attackInfo = unit_res.get_attack_info(unitInfo->first_attack + i);
-
-				// special attacks are those that need a combat level
-				int pct = race_attack_pct[raceId];
-				if( attackInfo->combat_level > 0 )
-					pct = pct * race_special_attack_pct[raceId] / 100;
-
-				if( pct != 100 )
-				{
-					attackInfo->attack_damage = (uint8_t) MIN(255, (attackInfo->attack_damage * pct + 50) / 100);
-					attackInfo->pierce_damage = (uint8_t) MIN(255, (attackInfo->pierce_damage * pct + 50) / 100);
-				}
-			}
+			//--- attack damage: applied in Unit::actual_damage() with attack_factor(), by combat level ---//
 
 			//------- armor and hit points -------//
 
@@ -256,3 +247,27 @@ void Balance::apply()
 	}
 }
 //------- End of function Balance::apply -------//
+
+
+//------- Begin of function Balance::attack_factor -------//
+//
+// The factor for the attack damage of a soldier of the given race:
+// <race>.attack at combat level 0, <race>.attack_100 at level 100,
+// blended in between; special attacks also get <race>.special_attack.
+//
+float Balance::attack_factor(int raceId, int combatLevel, int isSpecialAttack)
+{
+	if( raceId < 1 || raceId > MAX_RACE )
+		return 1.0f;
+
+	float pct = (float) race_attack_pct[raceId];
+
+	if( race_attack_100_pct[raceId] != CLASSIC )
+		pct += (race_attack_100_pct[raceId] - race_attack_pct[raceId]) * MAX(0, MIN(100, combatLevel)) / 100.0f;
+
+	if( isSpecialAttack )
+		pct = pct * race_special_attack_pct[raceId] / 100;
+
+	return pct / 100;
+}
+//------- End of function Balance::attack_factor -------//

@@ -30,6 +30,7 @@
 #include <OINFO.h>
 #include <ONATION.h>
 #include <ORACERES.h>
+#include <OMONSRES.h>
 #include <OUNIT.h>
 #include <OUNITRES.h>
 #include <OWORLD.h>
@@ -116,6 +117,14 @@ static void order_attack(int nationRecno, int enemyNationRecno)
 //--------- End of static function order_attack ---------//
 
 
+//------ monsters in duels: "race" CmdLine::DUEL_MONSTER_BASE + monster id ------//
+
+static const char* duel_side_name(int race)
+{
+	return race > CmdLine::DUEL_MONSTER_BASE ? monster_res[race-CmdLine::DUEL_MONSTER_BASE]->name : race_res[race]->name;
+}
+
+
 //-------- Begin of function Battle::run_duel --------//
 //
 void Battle::run_duel()
@@ -129,13 +138,19 @@ void Battle::run_duel()
 	config.fog_of_war = 0;
 
 	for( int side=0 ; side<2 ; side++ )
-		duel_nation_recno[side] = nation_array.new_nation( NATION_AI, cmd_line.duel_race[side], side+1 );
+	{
+		if( cmd_line.duel_race[side] > CmdLine::DUEL_MONSTER_BASE )
+			duel_nation_recno[side] = 0;		// monsters are independent, like in the game
+		else
+			duel_nation_recno[side] = nation_array.new_nation( NATION_AI, cmd_line.duel_race[side], side+1 );
+	}
 
-	nation_array[duel_nation_recno[0]]->set_relation_status(duel_nation_recno[1], NATION_HOSTILE);
+	if( duel_nation_recno[0] && duel_nation_recno[1] )
+		nation_array[duel_nation_recno[0]]->set_relation_status(duel_nation_recno[1], NATION_HOSTILE);
 
 	//------- find open land for both armies --------//
 
-	int rows   = (cmd_line.duel_count + DUEL_COLUMNS - 1) / DUEL_COLUMNS;
+	int rows   = (MAX(cmd_line.duel_count, cmd_line.duel_count_b) + DUEL_COLUMNS - 1) / DUEL_COLUMNS;
 	int width  = DUEL_COLUMNS*2*2 + DUEL_GAP;
 	int height = rows*2;
 	int xLoc = 0, yLoc = 0;
@@ -151,9 +166,13 @@ void Battle::run_duel()
 
 	for( int side=0 ; side<2 ; side++ )
 	{
-		int unitId = race_res[cmd_line.duel_race[side]]->basic_unit_id;
+		int unitId = cmd_line.duel_race[side] > CmdLine::DUEL_MONSTER_BASE ?
+						 monster_res[cmd_line.duel_race[side]-CmdLine::DUEL_MONSTER_BASE]->unit_id :
+						 race_res[cmd_line.duel_race[side]]->basic_unit_id;
 
-		for( int i=0 ; i<cmd_line.duel_count ; i++ )
+		int count = side ? cmd_line.duel_count_b : cmd_line.duel_count;
+
+		for( int i=0 ; i<count ; i++ )
 		{
 			int x = xLoc + side*(DUEL_COLUMNS*2 + DUEL_GAP) + (i%DUEL_COLUMNS)*2;
 			int y = yLoc + (i/DUEL_COLUMNS)*2;
@@ -165,7 +184,7 @@ void Battle::run_duel()
 
 			Unit* unitPtr = unit_array[unitRecno];
 
-			unitPtr->set_combat_level(cmd_line.duel_combat_level);
+			unitPtr->set_combat_level(side ? cmd_line.duel_combat_level_b : cmd_line.duel_combat_level);
 			unitPtr->hit_points = unitPtr->max_hit_points;
 		}
 	}
@@ -205,10 +224,10 @@ void Battle::duel_next_day()
 
 	int winner = unitCount[0] && !unitCount[1] ? 1 : ( unitCount[1] && !unitCount[0] ? 2 : 0 );
 
-	ai_log.event(0, "DUEL", "race_a=%s race_b=%s count=%d combat=%d winner=%d days=%d left_a=%d left_b=%d hp_a=%d hp_b=%d",
-		race_res[cmd_line.duel_race[0]]->name, race_res[cmd_line.duel_race[1]]->name,
+	ai_log.event(0, "DUEL", "race_a=%s race_b=%s count=%d combat=%d winner=%d days=%d left_a=%d left_b=%d hp_a=%d hp_b=%d count_b=%d combat_b=%d",
+		duel_side_name(cmd_line.duel_race[0]), duel_side_name(cmd_line.duel_race[1]),
 		cmd_line.duel_count, cmd_line.duel_combat_level, winner, days,
-		unitCount[0], unitCount[1], hitPoints[0], hitPoints[1]);
+		unitCount[0], unitCount[1], hitPoints[0], hitPoints[1], cmd_line.duel_count_b, cmd_line.duel_combat_level_b);
 
 	ai_log.close();
 

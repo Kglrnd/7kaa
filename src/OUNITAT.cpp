@@ -24,6 +24,8 @@
 
 #include <ALL.h>
 #include <OBALANCE.h>
+#include <AiLog.h>
+#include <ORACERES.h>
 #include <ONEWS.h>
 #include <OWORLD.h>
 #include <ONATION.h>
@@ -164,10 +166,18 @@ void Unit::hit_target(Unit* parentUnit, Unit* targetUnit, float attackDamage, sh
 			if( balance.soldier_armor && targetUnit->race_id && targetUnitIsHuman(targetUnit) )
 				armorOverSlowDown = (float) unit_res[targetUnit->unit_id]->armor / ATTACK_SLOW_DOWN;
 
+			//--- armor takes off a fixed amount, but at most (100-armor_min_damage)% of the hit (balance.txt) ---//
+
+			float hitDamage;
+
 			if( attackDamage >= armorOverSlowDown + ONE_OVER_ATTACK_SLOW_DOWN )
-				targetUnit->hit_points -= attackDamage - armorOverSlowDown;
+				hitDamage = attackDamage - armorOverSlowDown;
 			else
-				targetUnit->hit_points -= MIN(attackDamage,ONE_OVER_ATTACK_SLOW_DOWN);  // in case attackDamage = 0, no hit_point is reduced
+				hitDamage = MIN(attackDamage,ONE_OVER_ATTACK_SLOW_DOWN);  // in case attackDamage = 0, no hit_point is reduced
+
+			hitDamage = MAX(hitDamage, attackDamage * balance.armor_min_damage_pct / 100);
+
+			targetUnit->hit_points -= hitDamage;
 #ifdef DEBUG
 		}
 #endif
@@ -660,6 +670,11 @@ void Unit::hit_firm(Unit* attackUnit, int targetXLoc, int targetYLoc, float atta
 		else if( targetFirm->firm_id == FIRM_MONSTER )
 		{
 			news_array.monster_firm_destroyed( ((FirmMonster*)targetFirm)->monster_id, targetFirm->center_x, targetFirm->center_y );
+
+			ai_log.event(attackNationRecno, "LAIR_DESTROYED", "monster=%s level=%d by=%s x=%d y=%d",
+				monster_res[((FirmMonster*)targetFirm)->monster_id]->name, monster_res[((FirmMonster*)targetFirm)->monster_id]->level,
+				unit_res[attackUnit->unit_id]->unit_class == UNIT_CLASS_GOD ? "god" : (attackUnit->race_id ? "soldier" : "other"),
+				targetFirm->center_x, targetFirm->center_y);
 		}
 
 		firm_array.del_firm(targetFirm->firm_recno);
@@ -837,13 +852,18 @@ float Unit::actual_damage()
 {
 	AttackInfo *attackInfo = attack_info_array+cur_attack;
 
-	int attackDamage = attackInfo->attack_damage;
+	float attackDamage = attackInfo->attack_damage;
 
 	//-------- pierce damage --------//
 
 	attackDamage += misc.random(3) + attackInfo->pierce_damage
 						 * misc.random(skill.combat_level-attackInfo->combat_level)
 						 / (100-attackInfo->combat_level);
+
+	//------- race balance by combat level (balance.txt) --------//
+
+	if( race_id && unit_id == race_res[race_id]->basic_unit_id )
+		attackDamage *= balance.attack_factor(race_id, skill.combat_level, attackInfo->combat_level > 0);
 
 	//--- if this unit is led by a general, its attacking ability is influenced by the general ---//
 	//

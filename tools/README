@@ -72,6 +72,11 @@ DUEL line with the winner and the survivors. Race ids: 1 Norman, 2 Maya,
 3 Greek, 4 Viking, 5 Persian, 6 Chinese, 7 Japanese, 8 Egyptian, 9 Mughul,
 10 Zulu.
 
+Unequal armies: -duel 4,3,32,20,8,80 fights 32 Vikings at combat level 20
+against 8 Greeks at level 80. Races 101-113 are the monsters 1-13
+(Deezboanz ... Holgh), fighting as independent units like in the game:
+-duel 4,101,10,50,10,55.
+
 duel-matrix.sh fights every pair of races on both sides of several maps
 and combat levels and prints the win rates:
 

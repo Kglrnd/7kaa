@@ -47,6 +47,8 @@ CmdLine::CmdLine()
 	duel_race[0] = duel_race[1] = 0;
 	duel_count = 0;
 	duel_combat_level = 0;
+	duel_count_b = 0;
+	duel_combat_level_b = 0;
 	demo_aggressiveness = 0;
 	game_speed = -1;
 	startup_mode = STARTUP_NORMAL;
@@ -95,8 +97,8 @@ static int set_startup_mode(StartupMode mode)
 //   End a -demo game after <n> game years
 // -nations <n>
 //   Number of AI kingdoms in a -demo game (2 to 7)
-// -duel <raceA>,<raceB>,<count>,<combat level>
-//   Fight two armies of soldiers of the two races (race ids 1-10) without
+// -duel <raceA>,<raceB>,<count>,<combat level>[,<count B>,<combat level B>]
+//   Fight two armies of soldiers of the two races (race ids 1-10, 101-113 = monsters) without
 //   anything else, log the result with -ailog and quit (for balancing)
 // -mapscan <map id>
 //   Create the single player map of <map id> with the saved game settings,
@@ -264,9 +266,18 @@ int CmdLine::init(int argc, char **argv)
 		{
 			if( !have_arg(i, argc, duelOption) )
 				return 0;
-			if( sscanf(argv[++i], "%d,%d,%d,%d", &duel_race[0], &duel_race[1], &duel_count, &duel_combat_level) != 4 ||
-				 duel_race[0] < 1 || duel_race[0] > MAX_RACE || duel_race[1] < 1 || duel_race[1] > MAX_RACE ||
-				 duel_count < 1 || duel_count > 50 || duel_combat_level < 1 || duel_combat_level > 100 )
+			int n = sscanf(argv[++i], "%d,%d,%d,%d,%d,%d", &duel_race[0], &duel_race[1], &duel_count, &duel_combat_level,
+								&duel_count_b, &duel_combat_level_b);
+			if( n == 4 )
+			{
+				duel_count_b = duel_count;
+				duel_combat_level_b = duel_combat_level;
+			}
+			if( (n != 4 && n != 6) ||
+				 duel_race[0] < 1 || (duel_race[0] > MAX_RACE && (duel_race[0] <= DUEL_MONSTER_BASE || duel_race[0] > DUEL_MONSTER_BASE+13)) ||
+				 duel_race[1] < 1 || (duel_race[1] > MAX_RACE && (duel_race[1] <= DUEL_MONSTER_BASE || duel_race[1] > DUEL_MONSTER_BASE+13)) ||
+				 duel_count < 1 || duel_count > 50 || duel_combat_level < 1 || duel_combat_level > 100 ||
+				 duel_count_b < 1 || duel_count_b > 50 || duel_combat_level_b < 1 || duel_combat_level_b > 100 )
 			{
 				sys.show_error_dialog(_("The option %s needs <race>,<race>,<count 1-50>,<combat level 1-100>."), duelOption);
 				return 0;

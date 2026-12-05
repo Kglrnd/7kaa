@@ -30,7 +30,8 @@ class Balance
 public:
 	enum { CLASSIC = -1 };
 
-	int	race_attack_pct[MAX_RACE+1];			// attack damage of the race's soldiers in percent (indexed by race id)
+	int	race_attack_pct[MAX_RACE+1];			// attack damage of the race's soldiers in percent at combat level 0 (indexed by race id)
+	int	race_attack_100_pct[MAX_RACE+1];		// the same at combat level 100, in between it blends; CLASSIC = race_attack_pct
 	int	race_armor[MAX_RACE+1];					// armor of the race's soldiers, CLASSIC = value of the game data
 	int	race_hit_points_pct[MAX_RACE+1];		// hit points of the race's soldiers in percent
 	int	race_special_attack_pct[MAX_RACE+1];	// damage of the soldiers' special attacks (those unlocked by combat level) in percent, on top of the attack value
@@ -47,6 +48,9 @@ public:
 	int	phoenix_fire_interval;					// Greek Phoenix: frames between two fires
 	int	phoenix_exist_pray;						// Greek Phoenix: pray points to exist, CLASSIC = game data
 
+	float	attack_factor(int raceId, int combatLevel, int isSpecialAttack);
+
+	int	armor_min_damage_pct;					// a hit does at least this percent of its damage, whatever the armor (0 = classic)
 	int	ai_marine_start_years;					// AI kingdoms build no harbors and ships before this many years of play
 
 	int	hero_points_pct;							// Seat of Power: speed of the hero bar in percent of the god's pray points, 0 = no heroes
