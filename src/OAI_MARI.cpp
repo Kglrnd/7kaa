@@ -30,12 +30,20 @@
 #include <OF_HARB.h>
 #include <OF_CAMP.h>
 #include <ONATION.h>
+#include <OBALANCE.h>
+#include <AiLog.h>
+#include <OINFO.h>
 
 //--------- Begin of function Nation::think_marine --------//
 //
 void Nation::think_marine()
 {
 	if( pref_use_marine < 50 )		// don't use marine at all
+		return;
+
+	//--- no seafaring in the first years: the kingdoms grow on their own land first ---//
+
+	if( info.game_date < info.game_start_date + balance.ai_marine_start_years * 365 )
 		return;
 
 	if( !ai_should_spend(20+pref_use_marine/2) )		// 20 to 70 importance rating
@@ -243,6 +251,7 @@ int Nation::ai_build_harbor(int landRegionId, int seaRegionId)
 	if( bestXLoc >= 0 )
 	{
 		add_action(xLoc, yLoc, homeXLoc, homeYLoc, ACTION_AI_BUILD_FIRM, FIRM_HARBOR);
+		ai_log.event(nation_recno, "HARBOR", "x=%d y=%d harbors=%d", xLoc, yLoc, ai_harbor_count);
 		return 1;
 	}
 

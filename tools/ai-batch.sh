@@ -3,13 +3,14 @@
 # Run many headless AI-only games and summarise the AI logs.
 #
 # Usage: tools/ai-batch.sh [-n runs] [-y years] [-k kingdoms] [-j jobs] [-s first-seed] [-o outdir]
-#                         [-a "extra game options"]
+#                         [-a "extra game options"] [-c CONFIG.DAT]
 #
 # Example: tools/ai-batch.sh -n 50 -a "-aggr 3 -cfg ai_human_bias=1"
 #
 # Every game is a "-demo" game (only AI kingdoms) without display or sound,
 # running as fast as possible. One log per seed is written to <outdir>,
 # then tools/ai-report.awk prints a summary over all of them.
+# -c plays with the game settings of a CONFIG.DAT (land mass, terrain, ...).
 
 set -u
 
@@ -20,8 +21,9 @@ jobs=$(nproc)
 seed=1
 outdir=ai-runs
 extra=""
+config=""
 
-while getopts "n:y:k:j:s:o:a:h" opt; do
+while getopts "n:y:k:j:s:o:a:c:h" opt; do
 	case $opt in
 		n) runs=$OPTARG ;;
 		y) years=$OPTARG ;;
@@ -30,7 +32,8 @@ while getopts "n:y:k:j:s:o:a:h" opt; do
 		s) seed=$OPTARG ;;
 		o) outdir=$OPTARG ;;
 		a) extra=$OPTARG ;;
-		*) sed -n '3,13p' "$0"; exit 1 ;;
+		c) config=$(realpath "$OPTARG") ;;
+		*) sed -n '3,14p' "$0"; exit 1 ;;
 	esac
 done
 
@@ -51,6 +54,10 @@ run_one() {
 	local s=$1
 	local home="$outdir/home-$s"
 	mkdir -p "$home"
+	if [ -n "$config" ]; then
+		mkdir -p "$home/7kfans.com/7kaa"
+		cp "$config" "$home/7kfans.com/7kaa/CONFIG.DAT"
+	fi
 	# No DISPLAY/WAYLAND_DISPLAY: a test game can never open a window or dialog.
 	env -u DISPLAY -u WAYLAND_DISPLAY \
 		HOME="$home" XDG_DATA_HOME="$home" XDG_CONFIG_HOME="$home" SKDATA="$top/data" \
@@ -63,7 +70,7 @@ run_one() {
 	[ -s "$outdir/seed-$s.err" ] || rm -f "$outdir/seed-$s.err"
 }
 export -f run_one
-export outdir top bin years kingdoms extra
+export outdir top bin years kingdoms extra config
 
 seq "$seed" $((seed + runs - 1)) | xargs -P "$jobs" -I{} bash -c 'run_one {}'
 

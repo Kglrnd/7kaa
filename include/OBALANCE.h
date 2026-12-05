@@ -47,6 +47,8 @@ public:
 	int	phoenix_fire_interval;					// Greek Phoenix: frames between two fires
 	int	phoenix_exist_pray;						// Greek Phoenix: pray points to exist, CLASSIC = game data
 
+	int	ai_marine_start_years;					// AI kingdoms build no harbors and ships before this many years of play
+
 	Balance();
 
 	void	reset();

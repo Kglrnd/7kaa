@@ -29,6 +29,7 @@
 //   soldier_armor     = 1|0          soldiers use their own armor
 //   persian_god.heal | .power_pray | .range
 //   phoenix.fire_damage | .building_damage | .fire_radius | .fire_interval | .exist_pray
+//   ai.marine_start_years
 //
 // <race> is norman, maya, greek, viking, persian, chinese, japanese,
 // egyptian, mughul or zulu.
@@ -77,6 +78,8 @@ void Balance::reset()
 	phoenix_fire_radius = 1;
 	phoenix_fire_interval = 20;
 	phoenix_exist_pray = CLASSIC;
+
+	ai_marine_start_years = 0;		// classic: from the start
 }
 //------- End of function Balance::reset -------//
 
@@ -163,6 +166,8 @@ int Balance::load(const char *fileName)
 			phoenix_exist_pray = value;
 		else if( !strcmp(key, "phoenix.fire_interval") )
 			phoenix_fire_interval = value > 0 ? value : 1;
+		else if( !strcmp(key, "ai.marine_start_years") )
+			ai_marine_start_years = value > 0 ? value : 0;
 		else
 			fprintf(stderr, "%s:%d: unknown key %s\n", fileName, lineNo, key);
 	}
