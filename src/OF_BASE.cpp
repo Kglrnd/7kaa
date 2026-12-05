@@ -46,12 +46,17 @@
 #include <OREMOTE.h>
 #include <OSERES.h>
 #include <OSE.h>
+#include <OBALANCE.h>
+#include <ONEWS.h>
+#include <OSYS.h>
+#include <AiLog.h>
 #include "gettext.h"
 
 //----------- Define static vars -------------//
 
 static Button3D   button_invoke, button_reward;
 static Button3D	button_vacate_firm;
+static Button3D	button_hero;
 
 //--------- Begin of function FirmBase::FirmBase ---------//
 //
@@ -80,6 +85,10 @@ FirmBase::~FirmBase()
 void FirmBase::init_derived()
 {
 	pray_points = (float) 0;
+
+	hero_points = (float) 0;
+	hero_unit_recno = 0;
+	hero_ready_date = 0;
 
 	//------ increase NationBase::base_count_array[] -----//
 
@@ -225,6 +234,14 @@ void FirmBase::put_info(int refreshFlag)
 			button_vacate_firm.disable();
 
 		x=INFO_X1+BUTTON_ACTION_WIDTH * 3;
+
+		//------ hero button with its progress bar ------//
+
+		if( balance.hero_points_pct > 0 )
+		{
+			disp_hero_info(y, refreshFlag);
+			return;		// no room left for the spy menu of counter-spies in own Seats of Power
+		}
 	}
 	else
 		x=INFO_X1;
@@ -270,7 +287,8 @@ int FirmBase::detect_info()
 
 	//---------- detect spy button ----------//
 
-	if( detect_spy_button() )
+	if( !(own_firm() && balance.hero_points_pct > 0) &&		// the hero button takes the spy button's place
+		 detect_spy_button() )
 		return 1;
 
 	if( !own_firm() )
@@ -308,6 +326,19 @@ int FirmBase::detect_info()
 		else
 		{
 			invoke_god();
+		}
+		return 1;
+	}
+
+	//----------- detect hero -----------//
+
+	if( balance.hero_points_pct > 0 && button_hero.detect() )
+	{
+		if( can_create_hero() && !remote.is_enable() )
+		{
+			create_hero();
+			se_ctrl.immediate_sound("TURN_ON");
+			info.disp();
 		}
 		return 1;
 	}
@@ -466,6 +497,10 @@ void FirmBase::next_day()
 			pray_points = (float) MAX_PRAY_POINTS;
 	}
 
+	//------- hero bar and hero link ---------//
+
+	process_hero();
+
 	//------ validate god_unit_recno ------//
 
 	if( god_unit_recno )
@@ -508,6 +543,15 @@ void FirmBase::change_nation(int newNationRecno)
 
 	if( god_unit_recno && !unit_array.is_deleted(god_unit_recno) )
 		unit_array[god_unit_recno]->change_nation(newNationRecno);
+
+	//--- the hero stays with his kingdom; the new owner starts a new hero from zero ---//
+
+	if( hero_unit_recno && !unit_array.is_deleted(hero_unit_recno) )
+		unit_array[hero_unit_recno]->hero_base_recno = 0;
+
+	hero_unit_recno = 0;
+	hero_points = (float) 0;
+	hero_ready_date = 0;
 
 	//-------- change the nation of this firm now ----------//
 
@@ -661,3 +705,185 @@ int FirmBase::can_invoke()
 			 pray_points >= MAX_PRAY_POINTS/10;		// there must be at least 10% of the maximum pray points to cast a creature
 }
 //----------- End of function FirmBase::can_invoke -----------//
+
+
+//--------- Begin of function FirmBase::process_hero ---------//
+//
+// Called daily: check the hero link and fill the hero bar.
+//
+void FirmBase::process_hero()
+{
+	//--- if the hero is gone without hero_died() (e.g. lost to another kingdom), start the cooldown ---//
+
+	if( hero_unit_recno )
+	{
+		if( unit_array.is_deleted(hero_unit_recno) ||
+			 !unit_array[hero_unit_recno]->hero_flag ||
+			 unit_array[hero_unit_recno]->hero_base_recno != firm_recno )
+		{
+			hero_unit_recno = 0;
+			hero_points = (float) 0;
+			hero_ready_date = info.game_date + balance.hero_cooldown_days;
+		}
+	}
+
+	//----------- fill the hero bar ------------//
+
+	if( balance.hero_points_pct <= 0 || !overseer_recno || hero_unit_recno ||
+		 info.game_date < hero_ready_date || hero_points >= MAX_PRAY_POINTS )
+	{
+		return;
+	}
+
+	float inc = config.fast_build ? productivity/10 : productivity/100;
+
+	hero_points += inc * balance.hero_points_pct / 100;
+
+	if( hero_points > MAX_PRAY_POINTS )
+		hero_points = (float) MAX_PRAY_POINTS;
+}
+//----------- End of function FirmBase::process_hero -----------//
+
+
+//--------- Begin of function FirmBase::can_create_hero ---------//
+//
+int FirmBase::can_create_hero()
+{
+	if( hero_unit_recno && unit_array.is_deleted(hero_unit_recno) )
+		hero_unit_recno = 0;
+
+	return balance.hero_points_pct > 0 &&
+			 !hero_unit_recno &&						// one hero per Seat of Power
+			 hero_points >= MAX_PRAY_POINTS &&
+			 info.game_date >= hero_ready_date;
+}
+//----------- End of function FirmBase::can_create_hero -----------//
+
+
+//--------- Begin of function FirmBase::create_hero ---------//
+//
+// Call the hero of this Seat of Power: a general of the scroll's race
+// with combat level and leadership 100 and the hero bonuses.
+//
+// return: <int> the unit recno of the hero, 0 if there was no room.
+//
+int FirmBase::create_hero()
+{
+	if( !can_create_hero() )
+		return 0;
+
+	int unitId = race_res[race_id]->basic_unit_id;
+	SpriteInfo* spriteInfo = sprite_res[unit_res[unitId]->sprite_id];
+
+	int xLoc=loc_x1, yLoc=loc_y1;
+
+	if( !locate_space(0, xLoc, yLoc, loc_x2, loc_y2, spriteInfo->loc_width, spriteInfo->loc_height) )
+		return 0;
+
+	int unitRecno = unit_array.add_unit( unitId, nation_recno, RANK_GENERAL, 100, xLoc, yLoc );
+
+	if( !unitRecno )
+		return 0;
+
+	Unit* unitPtr = unit_array[unitRecno];
+
+	unitPtr->hero_flag = 1;
+	unitPtr->hero_base_recno = firm_recno;
+
+	unitPtr->skill.skill_id = SKILL_LEADING;
+	unitPtr->skill.skill_level = 100;
+	unitPtr->skill.skill_potential = 100;
+	unitPtr->set_combat_level(100);			// applies the hero's hit points
+	unitPtr->hit_points = unitPtr->max_hit_points;
+	unitPtr->loyalty = unitPtr->target_loyalty = 100;
+
+	hero_unit_recno = unitRecno;
+	hero_points = (float) 0;
+
+	if( nation_recno == nation_array.player_recno )
+		news_array.hero_risen(unitRecno);
+
+	ai_log.event(nation_recno, "HERO", "base=%d race=%d hp=%d", firm_recno, race_id, unitPtr->max_hit_points);
+
+	return unitRecno;
+}
+//----------- End of function FirmBase::create_hero -----------//
+
+
+//--------- Begin of function FirmBase::hero_died ---------//
+//
+// Called by Unit::deinit() when a hero dies. Starts the cooldown of his
+// Seat of Power if it still exists and is still his.
+//
+void FirmBase::hero_died(int baseRecno, int unitRecno)
+{
+	if( firm_array.is_deleted(baseRecno) || firm_array[baseRecno]->firm_id != FIRM_BASE )
+		return;
+
+	FirmBase* firmBase = (FirmBase*) firm_array[baseRecno];
+
+	if( firmBase->hero_unit_recno != unitRecno )
+		return;
+
+	firmBase->hero_unit_recno = 0;
+	firmBase->hero_points = (float) 0;
+	firmBase->hero_ready_date = info.game_date + balance.hero_cooldown_days;
+
+	ai_log.event(firmBase->nation_recno, "HERO_END", "base=%d ready=%d", baseRecno, firmBase->hero_ready_date);
+}
+//----------- End of function FirmBase::hero_died -----------//
+
+
+//--------- Begin of function FirmBase::disp_hero_info ---------//
+//
+// The hero button in the fourth button place with a thin progress bar
+// below it and a tooltip with the state.
+//
+void FirmBase::disp_hero_info(int y, int refreshFlag)
+{
+	int x = INFO_X1 + BUTTON_ACTION_WIDTH * 3;
+
+	if( refreshFlag==INFO_REPAINT )
+		button_hero.paint( x, y, 'A', "PROMOTE" );
+
+	if( can_create_hero() && !remote.is_enable() )		// TODO: network message for multiplayer
+		button_hero.enable();
+	else
+		button_hero.disable();
+
+	//------- progress bar inside the bottom of the button -------//
+
+	int barX1 = x+4, barX2 = MIN(x+BUTTON_ACTION_WIDTH-6, INFO_X2-3);
+	int barY1 = y+BUTTON_ACTION_HEIGHT-7, barY2 = barY1+3;
+
+	float barValue = hero_unit_recno ? (float) MAX_PRAY_POINTS : hero_points;
+
+	vga_front.bar( barX1, barY1, barX2, barY2, V_BLACK );
+	if( barValue > 0 )
+		vga_front.bar( barX1, barY1, barX1 + (int) ((barX2-barX1) * barValue / MAX_PRAY_POINTS), barY2, V_YELLOW );
+
+	//-------------- tooltip -------------//
+
+	String detail;
+
+	if( hero_unit_recno && !unit_array.is_deleted(hero_unit_recno) )
+	{
+		detail = _("Your hero lives: ");
+		detail += unit_array[hero_unit_recno]->unit_name(0);
+	}
+	else if( info.game_date < hero_ready_date )
+	{
+		detail.catf( _("The hero can be called again in %d days."), hero_ready_date - info.game_date );
+	}
+	else if( !overseer_recno )
+	{
+		detail = _("A general or king must lead the prayers.");
+	}
+	else
+	{
+		detail.catf( _("Prayers for the hero: %d%%"), (int) (hero_points * 100 / MAX_PRAY_POINTS) );
+	}
+
+	help.set_custom_help( x, y, x+BUTTON_ACTION_WIDTH-1, y+BUTTON_ACTION_HEIGHT-1, _("Call Hero"), detail );
+}
+//----------- End of function FirmBase::disp_hero_info -----------//

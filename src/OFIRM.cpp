@@ -536,6 +536,14 @@ void Firm::assign_unit(int unitRecno)
 		return;
 	}
 
+	//---- heroes only command forts and Seats of Power (both have their own assign_unit()) ----//
+
+	if( unitPtr->hero_flag )
+	{
+		unitPtr->stop2();
+		return;
+	}
+
 	//---- if the unit does not belong to the firm's nation ----//
 
 	if( unitPtr->nation_recno != nation_recno )

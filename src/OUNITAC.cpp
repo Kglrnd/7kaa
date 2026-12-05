@@ -385,8 +385,8 @@ void Unit::settle(int settleXLoc, int settleYLoc, short curSettleUnitNum)
 	if(hit_points<=0 || action_mode==ACTION_DIE || cur_action==SPRITE_DIE)
 		return;
 
-	//---------- no settle for non-human -----------//
-	if(unit_res[unit_id]->unit_class!=UNIT_CLASS_HUMAN)
+	//---------- no settle for non-human or heroes -----------//
+	if(unit_res[unit_id]->unit_class!=UNIT_CLASS_HUMAN || hero_flag)
 		return;
 
 	//----------------------------------------------------------------//

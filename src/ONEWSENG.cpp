@@ -91,6 +91,7 @@ static NewsInfo news_info_array[] =
 	{ &News::treaty_expired, 1 },
 	{ &News::assassination_treaty_breach, 1 },
 	{ &News::surrender_finances, 1 },
+	{ &News::hero_risen, 1 },
 };
 
 //------- Define static variables --------//
@@ -1134,10 +1135,30 @@ void News::general_die()
 	//
 	//----------------------------------------------//
 
+	if( short_para3 )		// a hero
+	{
+		// TRANSLATORS: Your hero, <Name>, has fallen.
+		snprintf(str, MAX_STR_LEN+1, _("Your hero, %s, has fallen."), race_res[short_para1]->get_single_name( static_cast<uint16_t>(short_para2) ));
+		return;
+	}
+
 	// TRANSLATORS: Your general, <Name>, has been slain.
 	snprintf(str, MAX_STR_LEN+1, _("Your general, %s, has been slain."), race_res[short_para1]->get_single_name( static_cast<uint16_t>(short_para2) ));
 }
 //------- End of function News::general_die -----//
+
+
+//------ Begin of function News::hero_risen -----//
+//
+// short_para1 - race id. of the hero
+// short_para2 - name id. of the hero
+//
+void News::hero_risen()
+{
+	// TRANSLATORS: A hero has risen in your Seat of Power: <Name>.
+	snprintf(str, MAX_STR_LEN+1, _("A hero has risen in your Seat of Power: %s."), race_res[short_para1]->get_single_name( static_cast<uint16_t>(short_para2) ));
+}
+//------- End of function News::hero_risen -----//
 
 
 //------ Begin of function News::unit_assassinated -----//

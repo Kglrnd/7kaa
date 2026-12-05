@@ -119,6 +119,7 @@ public:
 	void 			mp_broadcast_setting();
 
 	char*			get_color_remap_table(int nationRecno, int selectedFlag);
+	char*			get_hero_remap_table(int nationRecno, int selectedFlag);
 	// ###### begin Gilbert 24/10 #######//
 	static void	disp_gen_map_status( int curStep, int maxStep, int section );
 	// ###### end Gilbert 24/10 #######//

@@ -30,10 +30,12 @@
 //   persian_god.heal | .power_pray | .range
 //   phoenix.fire_damage | .building_damage | .fire_radius | .fire_interval | .exist_pray
 //   ai.marine_start_years
+//   hero.points | .cooldown_days | .hit_points | .damage | .recover
 //
 // <race> is norman, maya, greek, viking, persian, chinese, japanese,
 // egyptian, mughul or zulu.
 
+#include <ALL.h>
 #include <OBALANCE.h>
 #include <ORACERES.h>
 #include <OUNITRES.h>
@@ -80,6 +82,12 @@ void Balance::reset()
 	phoenix_exist_pray = CLASSIC;
 
 	ai_marine_start_years = 0;		// classic: from the start
+
+	hero_points_pct = 0;			// no heroes in the classic game
+	hero_cooldown_days = 730;
+	hero_hit_points_pct = 300;
+	hero_damage_pct = 200;
+	hero_recover_pct = 300;
 }
 //------- End of function Balance::reset -------//
 
@@ -168,6 +176,16 @@ int Balance::load(const char *fileName)
 			phoenix_fire_interval = value > 0 ? value : 1;
 		else if( !strcmp(key, "ai.marine_start_years") )
 			ai_marine_start_years = value > 0 ? value : 0;
+		else if( !strcmp(key, "hero.points") )
+			hero_points_pct = MAX(0, value);
+		else if( !strcmp(key, "hero.cooldown_days") )
+			hero_cooldown_days = MAX(0, value);
+		else if( !strcmp(key, "hero.hit_points") )
+			hero_hit_points_pct = MAX(100, value);
+		else if( !strcmp(key, "hero.damage") )
+			hero_damage_pct = MAX(100, value);
+		else if( !strcmp(key, "hero.recover") )
+			hero_recover_pct = MAX(100, value);
 		else
 			fprintf(stderr, "%s:%d: unknown key %s\n", fileName, lineNo, key);
 	}

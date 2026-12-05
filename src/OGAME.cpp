@@ -440,3 +440,58 @@ char* Game::get_color_remap_table(int nationRecno, int selectedFlag)
    return colorRemapTable;
 }
 //--------- End of function Game::get_color_remap_table --------//
+
+
+//--------- Begin of function Game::get_hero_remap_table --------//
+//
+// Like get_color_remap_table(), but all colors except the nation colors
+// (0xA0-0xFF) and the shadow are tinted golden: the look of a hero.
+//
+char* Game::get_hero_remap_table(int nationRecno, int selectedFlag)
+{
+	static unsigned char goldTint[256];
+	static int  goldTintInit = 0;
+	static char heroTable[256];
+
+	if( !goldTintInit )
+	{
+		const int GOLD_R=255, GOLD_G=215, GOLD_B=80, TINT_PCT=45;
+		const SDL_Color* pal = vga.get_game_pal();
+
+		for( int i=0 ; i<256 ; i++ )
+		{
+			goldTint[i] = (unsigned char) i;
+
+			if( i==SHADOW_CODE || i>=0xA0 )
+				continue;
+
+			int r = (pal[i].r * (100-TINT_PCT) + GOLD_R * TINT_PCT) / 100;
+			int g = (pal[i].g * (100-TINT_PCT) + GOLD_G * TINT_PCT) / 100;
+			int b = (pal[i].b * (100-TINT_PCT) + GOLD_B * TINT_PCT) / 100;
+
+			int bestDist = 0x7FFFFFFF;
+
+			for( int j=1 ; j<0xA0 ; j++ )
+			{
+				int dr = pal[j].r - r, dg = pal[j].g - g, db = pal[j].b - b;
+				int dist = dr*dr*3 + dg*dg*4 + db*db*2;
+
+				if( dist < bestDist )
+				{
+					bestDist = dist;
+					goldTint[i] = (unsigned char) j;
+				}
+			}
+		}
+
+		goldTintInit = 1;
+	}
+
+	char* colorRemapTable = get_color_remap_table(nationRecno, selectedFlag);
+
+	for( int i=0 ; i<256 ; i++ )
+		heroTable[i] = (char) goldTint[(unsigned char) colorRemapTable[i]];
+
+	return heroTable;
+}
+//--------- End of function Game::get_hero_remap_table --------//

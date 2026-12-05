@@ -341,6 +341,11 @@ public:
 	char			seek_path_fail_count;
 	char			ignore_power_nation;
 
+	//------ hero created in a Seat of Power (see OF_BASE.cpp) ------//
+
+	char			hero_flag;			// 1 = hero: stronger, always loyal, no upkeep, never demoted, settled or a worker
+	short			hero_base_recno;	// the Seat of Power that created the hero, 0 if it is gone or lost
+
 	//------ TeamInfo structure for general and king only ------//
 
 	TeamInfo*   team_info;

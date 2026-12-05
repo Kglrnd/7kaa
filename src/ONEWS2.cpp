@@ -760,12 +760,32 @@ void NewsArray::general_die(int unitRecno)
 
 	newsPtr->short_para1 = unitPtr->race_id;
 	newsPtr->short_para2 = unitPtr->name_id;
+	newsPtr->short_para3 = unitPtr->hero_flag;
 
 	//------- set location --------//
 
 	newsPtr->set_loc( unitPtr->next_x_loc(), unitPtr->next_y_loc(), NEWS_LOC_ANY );
 }
 //------- End of function NewsArray::general_die -----//
+
+
+//------ Begin of function NewsArray::hero_risen -----//
+//
+void NewsArray::hero_risen(int unitRecno)
+{
+	Unit* unitPtr = unit_array[unitRecno];
+
+	News* newsPtr = add_news( NEWS_HERO_RISEN, NEWS_NORMAL, unitPtr->nation_recno );
+
+	if( !newsPtr )
+		return;
+
+	newsPtr->short_para1 = unitPtr->race_id;
+	newsPtr->short_para2 = unitPtr->name_id;
+
+	newsPtr->set_loc( unitPtr->next_x_loc(), unitPtr->next_y_loc(), NEWS_LOC_UNIT, unitRecno );
+}
+//------- End of function NewsArray::hero_risen -----//
 
 
 //------ Begin of function NewsArray::raw_exhaust -----//

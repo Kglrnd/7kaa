@@ -9182,3 +9182,40 @@ msgid ""
 "Click this button to change the type of linked buildings this market may "
 "restock from. This allows you to control this market's purpose. "
 msgstr ""
+
+#: src/OUNIT.cpp
+msgid "Hero"
+msgstr ""
+
+#: src/ONEWSENG.cpp
+#, c-format
+msgid "Your hero, %s, has fallen."
+msgstr ""
+
+#: src/ONEWSENG.cpp
+#, c-format
+msgid "A hero has risen in your Seat of Power: %s."
+msgstr ""
+
+#: src/OF_BASE.cpp
+msgid "Your hero lives: "
+msgstr ""
+
+#: src/OF_BASE.cpp
+#, c-format
+msgid "The hero can be called again in %d days."
+msgstr ""
+
+#: src/OF_BASE.cpp
+msgid "A general or king must lead the prayers."
+msgstr ""
+
+#: src/OF_BASE.cpp
+#, c-format
+msgid "Prayers for the hero: %d%%"
+msgstr ""
+
+#: src/OF_BASE.cpp
+msgid "Call Hero"
+msgstr ""
+

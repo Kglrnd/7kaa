@@ -9860,6 +9860,42 @@ msgstr ""
 "Klicken Sie hier, um zu wechseln, aus welcher Art verbundener Gebäude dieser "
 "Markt Nachschub holt. So legen Sie den Zweck dieses Marktes fest. "
 
+#: src/OUNIT.cpp
+msgid "Hero"
+msgstr "Held"
+
+#: src/ONEWSENG.cpp
+#, c-format
+msgid "Your hero, %s, has fallen."
+msgstr "Ihr Held %s ist gefallen."
+
+#: src/ONEWSENG.cpp
+#, c-format
+msgid "A hero has risen in your Seat of Power: %s."
+msgstr "In Ihrem Sitz der Macht hat sich ein Held erhoben: %s."
+
+#: src/OF_BASE.cpp
+msgid "Your hero lives: "
+msgstr "Ihr Held lebt: "
+
+#: src/OF_BASE.cpp
+#, c-format
+msgid "The hero can be called again in %d days."
+msgstr "Der Held kann in %d Tagen erneut gerufen werden."
+
+#: src/OF_BASE.cpp
+msgid "A general or king must lead the prayers."
+msgstr "Ein General oder König muss die Gebete leiten."
+
+#: src/OF_BASE.cpp
+#, c-format
+msgid "Prayers for the hero: %d%%"
+msgstr "Gebete für den Helden: %d%%"
+
+#: src/OF_BASE.cpp
+msgid "Call Hero"
+msgstr "Held rufen"
+
 #~ msgid "Friendly"
 #~ msgstr "Freundlich"
 

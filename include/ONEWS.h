@@ -93,6 +93,7 @@ enum { NEWS_DIPLOMACY=1,
 		 NEWS_TREATY_EXPIRED,
 		 NEWS_ASSASSINATION_TREATY_BREACH,
 		 NEWS_SURRENDER_FINANCES,
+		 NEWS_HERO_RISEN,
 	  };
 
 //------- Define struct News ---------//
@@ -183,6 +184,7 @@ public:
 	void  treaty_expired();
 	void  assassination_treaty_breach();
 	void  surrender_finances();
+	void  hero_risen();
 };
 #pragma pack()
 
@@ -264,6 +266,7 @@ public:
 	void  treaty_expired(int nationRecno, int treatyStatus);
 	void  assassination_treaty_breach(int nationRecno, int playerIsAssassin, int succeeded, int compensation);
 	void  surrender_finances(int nationRecno, int cashAmount);
+	void  hero_risen(int unitRecno);
 
 	//--------------------------------------------//
 

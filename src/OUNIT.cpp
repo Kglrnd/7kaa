@@ -48,6 +48,8 @@
 #include <OSYS.h>
 #include "gettext.h"
 #include <ConfigAdv.h>
+#include <OBALANCE.h>
+#include <OF_BASE.h>
 
 #if(GAME_FRAMES_PER_DAY!=FRAMES_PER_DAY)
 #error
@@ -190,6 +192,9 @@ void Unit::init(int unitId, int nationRecno, int rankId, int unitLoyalty, int st
    hit_points     = max_hit_points;
 
 	loyalty        = unitLoyalty;
+
+	hero_flag       = 0;
+	hero_base_recno = 0;
 
 	can_guard_flag  = 0;
 	can_attack_flag = 1;
@@ -451,6 +456,11 @@ void Unit::deinit()
          general_die();
 			err_when( unit_array.is_truly_deleted(sprite_recno) );
 		}
+
+		//--- a hero tells its Seat of Power, which starts the cooldown ---//
+
+		if( hero_base_recno )
+			FirmBase::hero_died(hero_base_recno, sprite_recno);
    }
 
    //------------ free up team_info -----------//
@@ -766,7 +776,7 @@ char* Unit::unit_name(int withTitle)
             }
             else if( rank_id == RANK_GENERAL )
             {
-               str = _("General");
+               str = hero_flag ? _("Hero") : _("General");
                str += " ";
             }
          }
@@ -1072,7 +1082,10 @@ void Unit::process_recover()
 
    //---------- recover now -----------//
 
-   hit_points += hitPointsInc;
+   if( hero_flag )
+      hit_points += (float) hitPointsInc * balance.hero_recover_pct / 100;
+   else
+      hit_points += hitPointsInc;
 
    if( hit_points > max_hit_points )
       hit_points = max_hit_points;
@@ -1096,6 +1109,12 @@ void Unit::update_loyalty()
 {
    if( !nation_recno || rank_id==RANK_KING || !unit_res[unit_id]->race_id )
 		return;
+
+	if( hero_flag )		// heroes are always loyal
+	{
+		loyalty = target_loyalty = 100;
+		return;
+	}
 
 	if( unit_mode == UNIT_MODE_CONSTRUCT )		// constructor worker will not change their loyalty when they are in a building
 		return;
@@ -1397,6 +1416,9 @@ int Unit::betray(int newNationRecno)
 	if( nation_recno == newNationRecno )
 		return 0;
 
+	if( hero_flag )		// heroes never change sides
+		return 0;
+
 	if( unit_mode == UNIT_MODE_CONSTRUCT ||	 // don't change nation when the unit is constructing a firm
 		 unit_mode == UNIT_MODE_ON_SHIP   )  	// don't change nation when the unit is constructing a firm
 	{
@@ -1678,6 +1700,9 @@ void Unit::pay_expense()
       }
    }
 
+   if( hero_flag )		// heroes cost neither money nor food
+      return;
+
    //---------- if it's a human unit -----------//
    //
    // The unit is paid even during its training period in a town
@@ -1858,6 +1883,9 @@ void Unit::set_combat_level(int combatLevel)
 
    max_hit_points = unitInfo->hit_points * combatLevel / 100;
 
+   if( hero_flag )
+      max_hit_points = max_hit_points * balance.hero_hit_points_pct / 100;
+
    hit_points = hit_points * max_hit_points / oldMaxHitPoints;
 
    hit_points = MIN(hit_points, max_hit_points);
@@ -1899,6 +1927,9 @@ void Unit::set_rank(int rankId)
 
 	if( rank_id == rankId )
       return;
+
+	if( hero_flag && rankId == RANK_SOLDIER )		// a hero stays a general (soldiers become workers in forts and would lose the hero)
+		return;
 
    //------- promote --------//
 

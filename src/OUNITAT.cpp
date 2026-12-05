@@ -858,6 +858,9 @@ float Unit::actual_damage()
 		attackDamage += attackDamage * leaderUnit->skill.skill_level / 100;
 	}
 
+	if( hero_flag )
+		attackDamage = attackDamage * balance.hero_damage_pct / 100;
+
 	return (float) attackDamage / ATTACK_SLOW_DOWN;		// lessen all attacking damages, thus slowing down all battles.
 }
 //------------ End of function Unit::actual_damage --------------//

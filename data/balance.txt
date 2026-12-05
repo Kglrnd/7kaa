@@ -95,3 +95,22 @@ phoenix.exist_pray      = 30
 #--------------------------------------------------------------------#
 
 ai.marine_start_years = 8	# no AI harbors, ships or sea attacks before year 8, 0 = classic
+
+#--------------------------------------------------------------------#
+# Heroes
+#
+# Not in the classic game. While a Seat of Power is staffed, a second
+# bar fills next to the god's pray points; when it is full, the Seat of
+# Power can call a hero: a general of the scroll's race with combat level
+# and leadership 100, stronger than any soldier. A hero lives until he
+# dies, costs no money or food, is always loyal, cannot be bribed and
+# never leaves his kingdom. He only commands forts and Seats of Power
+# (never a worker, never settles, never demoted). One hero per Seat of
+# Power; after his death the bar starts again after the cooldown.
+#--------------------------------------------------------------------#
+
+hero.points        = 50		# bar speed in percent of the god's pray points, 0 = no heroes
+hero.cooldown_days = 730	# 2 years after the hero's death
+hero.hit_points    = 300	# percent of a soldier with combat level 100
+hero.damage        = 200	# attack damage in percent
+hero.recover       = 300	# healing speed in percent

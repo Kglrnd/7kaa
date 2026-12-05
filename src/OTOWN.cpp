@@ -2112,7 +2112,8 @@ void Town::assign_unit(int unitRecno)
 
 	Unit* unitPtr = unit_array[unitRecno];
 
-	if( population >= MAX_TOWN_POPULATION || unitPtr->rank_id == RANK_KING )
+	if( population >= MAX_TOWN_POPULATION || unitPtr->rank_id == RANK_KING ||
+		 unitPtr->hero_flag )		// a hero does not settle down
 	{
 		unitPtr->stop2();
 		//----------------------------------------------------------------------//

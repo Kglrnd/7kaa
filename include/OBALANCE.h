@@ -49,6 +49,12 @@ public:
 
 	int	ai_marine_start_years;					// AI kingdoms build no harbors and ships before this many years of play
 
+	int	hero_points_pct;							// Seat of Power: speed of the hero bar in percent of the god's pray points, 0 = no heroes
+	int	hero_cooldown_days;						// days after a hero's death before its Seat of Power can call the next one
+	int	hero_hit_points_pct;						// hit points of a hero in percent of a soldier with combat level 100
+	int	hero_damage_pct;							// attack damage of a hero in percent
+	int	hero_recover_pct;							// healing speed of a hero in percent
+
 	Balance();
 
 	void	reset();

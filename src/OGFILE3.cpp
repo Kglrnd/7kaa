@@ -211,7 +211,7 @@ int UnitArray::read_file(File* filePtr)
 //--------- End of function UnitArray::read_file ---------------//
 
 template <typename Visitor>
-static void visit_unit(Visitor *v, Unit *u)
+static void visit_unit_fields(Visitor *v, Unit *u, bool withHero)
 {
 	/* Sprite */
 	visit_sprite(v, u);
@@ -294,7 +294,27 @@ static void visit_unit(Visitor *v, Unit *u)
 	visit<int8_t>(v, &u->seek_path_fail_count);
 	visit<int8_t>(v, &u->ignore_power_nation);
 	visit_pointer(v, &u->team_info);
+
+	if( withHero )		// not in saved games before the heroes (UNIT_RECORD_SIZE_V1)
+	{
+		visit<int8_t>(v, &u->hero_flag);
+		visit<int16_t>(v, &u->hero_base_recno);
+	}
+	else
+	{
+		u->hero_flag = 0;
+		u->hero_base_recno = 0;
+	}
 }
+
+template <typename Visitor>
+static void visit_unit(Visitor *v, Unit *u)
+{
+	visit_unit_fields(v, u, true);
+}
+
+enum { UNIT_RECORD_SIZE_V1 = 169,		// before the heroes
+		 UNIT_RECORD_SIZE = 172 };
 
 //--------- Begin of function Unit::write_file ---------//
 //
@@ -305,7 +325,7 @@ static void visit_unit(Visitor *v, Unit *u)
 //
 int Unit::write_file(File* filePtr)
 {
-	if (!write_with_record_size(filePtr, this, &visit_unit<FileWriterVisitor>, 169))
+	if (!write_with_record_size(filePtr, this, &visit_unit<FileWriterVisitor>, UNIT_RECORD_SIZE))
 		return 0;
 
    //--------------- write memory data ----------------//
@@ -371,9 +391,13 @@ int Unit::read_file(File* filePtr)
 	if (!r.init(filePtr))
 		return 0;
 
-	r.check_record_size(169);
+	uint16_t recordSize = r.read_record_size();
+
+	if( recordSize && recordSize != UNIT_RECORD_SIZE && recordSize != UNIT_RECORD_SIZE_V1 )		// 0: file without record sizes
+		return 0;
+
 	v.init(&r);
-	visit_unit(&v, this);
+	visit_unit_fields(&v, this, recordSize != UNIT_RECORD_SIZE_V1);
 
 	if (!r.good())
 		return 0;

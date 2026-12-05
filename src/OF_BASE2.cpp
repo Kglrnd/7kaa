@@ -24,6 +24,7 @@
 #include <ONATION.h>
 #include <OTOWN.h>
 #include <OF_BASE.h>
+#include <OINFO.h>
 
 //--------- Begin of function FirmBase::process_ai ---------//
 
@@ -32,6 +33,11 @@ void FirmBase::process_ai()
 	think_assign_unit();
 
 	think_invoke_god();
+
+	//------- call the hero when he is ready ---------//
+
+	if( info.game_date%7==firm_recno%7 && can_create_hero() )
+		create_hero();
 }
 //----------- End of function FirmBase::process_ai -----------//
 

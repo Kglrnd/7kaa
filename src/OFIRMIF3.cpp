@@ -280,7 +280,8 @@ int Firm::can_spy_bribe(int bribeWorkerId, int briberNationRecno)
 		if( bribeWorkerId )
 			canBribe = worker_array[bribeWorkerId-1].race_id>0;		// cannot bribe if it's a weapon
 		else
-			canBribe = unit_array[overseer_recno]->rank_id != RANK_KING;		// cannot bribe a king
+			canBribe = unit_array[overseer_recno]->rank_id != RANK_KING &&		// cannot bribe a king
+						  !unit_array[overseer_recno]->hero_flag;					// or a hero
 	}
 
 	return canBribe;
@@ -417,6 +418,9 @@ int Firm::spy_bribe_succeed_chance(int bribeAmount, short briberSpyRecno, short 
 	else if( overseer_recno )
 	{
 		Unit* unitPtr = unit_array[overseer_recno];
+
+		if( unitPtr->hero_flag )		// heroes cannot be bribed
+			return 0;
 
 		unitLoyalty = unitPtr->loyalty;
 		unitRaceId  = unitPtr->race_id;

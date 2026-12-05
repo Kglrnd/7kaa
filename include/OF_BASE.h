@@ -54,6 +54,12 @@ public:
 
 	float		pray_points;
 
+	//------- hero (new fields at the end: older saved games read them as 0) -------//
+
+	float		hero_points;			// fills like pray_points, the hero can be called at MAX_PRAY_POINTS
+	short		hero_unit_recno;		// unit recno of the hero of this base, one at a time
+	int32_t	hero_ready_date;		// after the hero's death, the bar only fills again from this date
+
 public:
 	FirmBase();
 	~FirmBase();
@@ -74,6 +80,10 @@ public:
 	int		can_invoke();
 	void		invoke_god();
 
+	int		can_create_hero();
+	int		create_hero();
+	static void hero_died(int baseRecno, int unitRecno);
+
 	virtual	FirmBase* cast_to_FirmBase() { return this; };
 
 	//-------------- multiplayer checking codes ---------------//
@@ -84,6 +94,8 @@ public:
 private:
 	void 		disp_base_info(int dispY1, int refreshFlag);
 	void 		disp_god_info(int dispY1, int refreshFlag);
+	void 		disp_hero_info(int dispY1, int refreshFlag);
+	void		process_hero();
 
 	void		train_unit();
 	void 		recover_hit_point();

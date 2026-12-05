@@ -439,7 +439,7 @@ void Unit::disp_button(int dispY1)
 
 		//-------- settle button ----------//
 
-		if( mobile_type==UNIT_LAND && rank_id != RANK_KING )
+		if( mobile_type==UNIT_LAND && rank_id != RANK_KING && !hero_flag )
 		{
 			button_settle.paint( x, dispY1, 'A', "SETTLE" );
 			x += BUTTON_ACTION_WIDTH;
@@ -458,7 +458,7 @@ void Unit::disp_button(int dispY1)
 					x += BUTTON_ACTION_WIDTH;
 				}
 			}
-			else if( rank_id == RANK_GENERAL )
+			else if( rank_id == RANK_GENERAL && !hero_flag )		// a hero stays a general
 			{
 				if( unit_array.selected_count==1 )
 				{

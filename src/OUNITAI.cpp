@@ -446,6 +446,9 @@ int Unit::think_general_action()
 	if( think_leader_action() )
 		return 1;
 
+	if( hero_flag )		// a hero is never demoted, he waits for a fort to command
+		return 0;
+
 	//--- if the general is not assigned to a camp due to its low competency ----//
 
 	Nation* ownNation = nation_array[nation_recno];
@@ -498,6 +501,8 @@ int Unit::think_leader_action()
 
 	if( rank_id == RANK_KING )		// if this unit is the king, always assign it to a camp regardless of whether the king is a better commander than the existing one
 		bestRating = -1000;
+	else if( hero_flag )				// a hero takes over a fort even from an equally good general
+		bestRating = -1;
 
 	err_when( skill.skill_id != SKILL_LEADING );
 
@@ -513,6 +518,11 @@ int Unit::think_leader_action()
 		//--- if the commander of this camp is the king, never replace him ---//
 
 		if( firmCamp->overseer_recno == nationPtr->king_unit_recno )
+			continue;
+
+		//--- never replace a hero, and a hero does not replace the king (see above) ---//
+
+		if( firmCamp->overseer_recno && unit_array[firmCamp->overseer_recno]->hero_flag )
 			continue;
 
 		//-------------------------------------//
