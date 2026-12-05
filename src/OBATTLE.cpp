@@ -572,7 +572,7 @@ void Battle::create_pregame_object()
 	int startUpMonsterFirm = World::scale_by_area(10);
 	int i, j, raceId;
 
-	site_array.generate_raw_site(World::scale_by_area(config.start_up_raw_site));
+	site_array.generate_raw_site(config.start_up_raw_site);		// the raw sites set in the menu, on any world size
 	// ###### begin Gilbert 24/10 ########//
 	curGenMapSteps += 10;			// 25
 	if( dispProgress )
