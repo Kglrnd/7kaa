@@ -30,7 +30,7 @@
 //   persian_god.heal | .power_pray | .range
 //   phoenix.fire_damage | .building_damage | .fire_radius | .fire_interval | .exist_pray
 //   armor_min_damage  = <percent>  a hit does at least this part of its damage
-//   ai.marine_start_years
+//   ai.marine_start_years | ai.monster_start_years | ai.monster_force | ai.monster_range
 //   hero.points | .cooldown_days | .hit_points | .damage | .recover
 //
 // <race> is norman, maya, greek, viking, persian, chinese, japanese,
@@ -84,6 +84,9 @@ void Balance::reset()
 	phoenix_exist_pray = CLASSIC;
 
 	ai_marine_start_years = 0;		// classic: from the start
+	ai_monster_start_years = 0;
+	ai_monster_force_pct = 150;
+	ai_monster_range = 0;
 	armor_min_damage_pct = 0;		// classic: armor can take off all but 1/4 hit point
 
 	hero_points_pct = 0;			// no heroes in the classic game
@@ -181,6 +184,12 @@ int Balance::load(const char *fileName)
 			phoenix_fire_interval = value > 0 ? value : 1;
 		else if( !strcmp(key, "armor_min_damage") )
 			armor_min_damage_pct = MAX(0, MIN(100, value));
+		else if( !strcmp(key, "ai.monster_start_years") )
+			ai_monster_start_years = MAX(0, value);
+		else if( !strcmp(key, "ai.monster_force") )
+			ai_monster_force_pct = MAX(100, value);
+		else if( !strcmp(key, "ai.monster_range") )
+			ai_monster_range = MAX(0, value);
 		else if( !strcmp(key, "ai.marine_start_years") )
 			ai_marine_start_years = value > 0 ? value : 0;
 		else if( !strcmp(key, "hero.points") )

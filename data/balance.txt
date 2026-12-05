@@ -131,3 +131,17 @@ hero.cooldown_days = 730	# 2 years after the hero's death
 hero.hit_points    = 300	# percent of a soldier with combat level 100
 hero.damage        = 200	# attack damage in percent
 hero.recover       = 300	# healing speed in percent
+
+#--------------------------------------------------------------------#
+# AI and monster lairs
+#
+# In the classic game the AI destroyed 94% of the lairs within 15 years
+# (and picked the farthest lair first). Now it leaves the monsters alone
+# in the first years, attacks only with a clear superiority and only
+# lairs near its largest town, nearest first: 56% in 15 years, the AI
+# kingdoms stay as strong (48 AI games).
+#--------------------------------------------------------------------#
+
+ai.monster_start_years = 5	# no AI attacks on lairs before year 5, 0 = classic
+ai.monster_force       = 400	# percent of the lair's strength, classic 150
+ai.monster_range       = 50	# only lairs this near its largest town, 0 = classic (any, farthest first)

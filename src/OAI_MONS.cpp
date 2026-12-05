@@ -25,12 +25,20 @@
 #include <ONATION.h>
 #include <OCONFIG.h>
 #include <OMONSRES.h>
+#include <OINFO.h>
+#include <OBALANCE.h>
+#include <AiLog.h>
 
 //--------- Begin of function Nation::think_attack_monster --------//
 
 int Nation::think_attack_monster()
 {
 	if( config.monster_type == OPTION_MONSTER_NONE )		// no monsters in the game
+		return 0;
+
+	//--- leave the monsters alone in the first years (balance.txt) ---//
+
+	if( info.game_date < info.game_start_date + balance.ai_monster_start_years * 365 )
 		return 0;
 
 	//--- if the AI has run out of money and is currently cheating, it will have a urgent need to attack monsters to get money ---//
@@ -61,7 +69,7 @@ int Nation::think_attack_monster()
 	if( !targetFirmRecno )
 		return 0;
 
-	targetCombatLevel = targetCombatLevel * 150 / 100;		// X 150%
+	targetCombatLevel = targetCombatLevel * balance.ai_monster_force_pct / 100;		// classic: X 150%
 
 	//--- we need to use veteran soldiers to attack powerful monsters ---//
 
@@ -76,7 +84,12 @@ int Nation::think_attack_monster()
 
 	//--- call ai_attack_target() to attack the target town ---//
 
-	return ai_attack_target(targetFirm->loc_x1, targetFirm->loc_y1, targetCombatLevel, 0, 0, attackerMinCombatLevel, 0, useAllCamp );
+	int rc = ai_attack_target(targetFirm->loc_x1, targetFirm->loc_y1, targetCombatLevel, 0, 0, attackerMinCombatLevel, 0, useAllCamp );
+
+	if( rc )
+		ai_log.event(nation_recno, "MONSTER_ATTACK", "x=%d y=%d needed=%d all_camps=%d", targetFirm->center_x, targetFirm->center_y, targetCombatLevel, useAllCamp);
+
+	return rc;
 }
 //---------- End of function Nation::think_attack_monster --------//
 
@@ -117,8 +130,18 @@ int Nation::think_monster_target(int& targetCombatLevel)
 		if( mobileCombatLevel == -1 )		// do not attack this town because a battle is already going on
 			continue;
 
-		curRating = 3 * misc.points_distance( largestTown->center_x, largestTown->center_y,
-													  firmPtr->center_x, firmPtr->center_y );
+		int distance = misc.points_distance( largestTown->center_x, largestTown->center_y,
+														 firmPtr->center_x, firmPtr->center_y );
+
+		if( balance.ai_monster_range > 0 )
+		{
+			if( distance > balance.ai_monster_range )		// only lairs near the kingdom
+				continue;
+
+			curRating = -3 * distance;			// nearest first (classic: +3, the farthest first)
+		}
+		else
+			curRating = 3 * distance;
 
 		combatLevel = mobileCombatLevel +
 						  ((FirmMonster*)firmPtr)->total_combat_level();
