@@ -2,6 +2,7 @@
 src/AM.cpp
 src/CmdLine.cpp
 src/ConfigAdv.cpp
+src/OAI_GOAL.cpp
 src/OBOX.cpp
 src/OCONFIG.cpp
 src/ODATE.cpp
