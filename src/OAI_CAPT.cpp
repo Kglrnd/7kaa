@@ -522,6 +522,7 @@ int Nation::mobilize_capturer(int unitRecno)
 
 			//--- first try to train a unit who is racially homogenous to the commander ---//
 
+			int townXLoc = townPtr->loc_x1, townYLoc = townPtr->loc_y1;		// the town is deleted if its last villager is recruited
 			int unitRecno = townPtr->recruit( SKILL_LEADING, firmPtr->majority_race(), COMMAND_AI );
 
 			//--- if unsucessful, then try to train a unit whose race is the same as the majority of the town ---//
@@ -531,7 +532,7 @@ int Nation::mobilize_capturer(int unitRecno)
 
 			if( unitRecno )
 			{
-				add_action(townPtr->loc_x1, townPtr->loc_y1, -1, -1, ACTION_AI_ASSIGN_OVERSEER, FIRM_CAMP);
+				add_action(townXLoc, townYLoc, -1, -1, ACTION_AI_ASSIGN_OVERSEER, FIRM_CAMP);
 				break;
 			}
 		}

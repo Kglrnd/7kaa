@@ -426,11 +426,15 @@ int Nation::train_unit(int skillId, int raceId, short destX, short destY, int& t
 	if( !raceId )
 		return 0;
 
+	int townRecno = townPtr->town_recno;
 	int unitRecno = townPtr->recruit(skillId, raceId, COMMAND_AI);
 
 	if( !unitRecno )
 		// can happen when training a spy and the selected recruit is an enemy spy
 		return 0;
+
+	if( town_array.is_deleted(townRecno) )		// recruiting the last villager deletes the town
+		return unitRecno;
 
 	townPtr->train_unit_action_id = actionId;		// set train_unit_action_id so the unit can immediately execute the action when he has finished training.
 	return unitRecno;

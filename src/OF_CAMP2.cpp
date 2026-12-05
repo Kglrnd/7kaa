@@ -910,7 +910,8 @@ int FirmCamp::think_assign_better_overseer(Town* targetTown)
 
 	//-- if the resistance of the 2nd majority race has already dropped to its lowest possible --//
 
-	if( targetTown->race_resistance_array[mostRaceId2-1][nation_recno-1] <=
+	if( mostRaceId2 &&		// 0 if the town has only one race
+		 targetTown->race_resistance_array[mostRaceId2-1][nation_recno-1] <=
 		 (float) (targetTown->race_target_resistance_array[mostRaceId2-1][nation_recno-1]+1) )
 	{
 		if( targetTown->race_resistance_array[mostRaceId2-1][nation_recno-1] > 30 )

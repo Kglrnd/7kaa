@@ -21,6 +21,7 @@
 //Filename    : OTOWNAI.CPP
 //Description : Object Town AI
 
+#include <AiLog.h>
 #include <OWORLD.h>
 #include <OUNIT.h>
 #include <OCONFIG.h>
@@ -44,6 +45,13 @@ void Town::process_ai()
 {
 	Nation* ownNation = nation_array[nation_recno];
 
+	//--- a think_???() step can delete this town (e.g. all villagers moved away): stop then ---//
+
+	int townRecno = town_recno;
+
+	#define TOWN_GONE(step) ( town_array.is_deleted(townRecno) && \
+		(ai_log.event(0, "TOWN_GONE", "town=%d step=%s", townRecno, step), 1) )
+
 #if defined(DEBUG) && defined(ENABLE_LOG)
 	String logStr;
 
@@ -60,6 +68,8 @@ void Town::process_ai()
 	{
 		LOG_MSG(" update_base_town_status");
 		update_base_town_status();
+		if( TOWN_GONE("update_base_town_status") )
+			return;
 		LOG_MSG(misc.get_random_seed());
 	}
 
@@ -69,6 +79,8 @@ void Town::process_ai()
 	{
 		LOG_MSG(" think_reward");
 		think_reward();
+		if( TOWN_GONE("think_reward") )
+			return;
 		LOG_MSG(misc.get_random_seed());
 	}
 
@@ -80,6 +92,8 @@ void Town::process_ai()
 		{
 			LOG_MSG(" think_ai_migrate");
 			think_ai_migrate();
+			if( TOWN_GONE("think_ai_migrate") )
+				return;
 			LOG_MSG(misc.get_random_seed());
 		}
 
@@ -92,7 +106,7 @@ void Town::process_ai()
 		 population > 1 )
 	{
 		LOG_MSG(" think_build_camp");
-		if( think_build_camp() )
+		if( think_build_camp() || TOWN_GONE("think_build_camp") )
 		{
 			LOG_MSG(misc.get_random_seed());
 			return;
@@ -111,6 +125,8 @@ void Town::process_ai()
 	{
 		LOG_MSG("think_collect_tax");
 		think_collect_tax();
+		if( TOWN_GONE("think_collect_tax") )
+			return;
 		LOG_MSG(misc.get_random_seed());
 	}
 
@@ -119,6 +135,8 @@ void Town::process_ai()
 	if( info.game_date%30==(town_recno+20)%30  )
 	{
 		think_scout();
+		if( TOWN_GONE("think_scout") )
+			return;
 	}
 
 	//---- think about splitting the town ---//
@@ -127,9 +145,13 @@ void Town::process_ai()
 	{
 		LOG_MSG("think_move_between_town");
 		think_move_between_town();
+		if( TOWN_GONE("think_move_between_town") )
+			return;
 		LOG_MSG(misc.get_random_seed() );
 		LOG_MSG("think_split_town");
 		think_split_town();
+		if( TOWN_GONE("think_split_town") )
+			return;
 		LOG_MSG(misc.get_random_seed() );
 	}
 
@@ -138,7 +160,7 @@ void Town::process_ai()
 	if( info.game_date%30==town_recno%30 )
 	{
 		LOG_MSG(" think_attack_nearby_enemy");
-		if( think_attack_nearby_enemy() )
+		if( think_attack_nearby_enemy() || TOWN_GONE("think_attack_nearby_enemy") )
 		{
 			LOG_MSG(misc.get_random_seed());
 			return;
@@ -146,7 +168,7 @@ void Town::process_ai()
 		LOG_MSG(misc.get_random_seed());
 
 		LOG_MSG(" think_attack_linked_enemy");
-		if( think_attack_linked_enemy() )
+		if( think_attack_linked_enemy() || TOWN_GONE("think_attack_linked_enemy") )
 		{
 			LOG_MSG(misc.get_random_seed());
 			return;
@@ -160,6 +182,8 @@ void Town::process_ai()
 	{
 		LOG_MSG(" think_capture_linked_firm");
 		think_capture_linked_firm();
+		if( TOWN_GONE("think_capture_linked_firm") )
+			return;
 		LOG_MSG(misc.get_random_seed());
 	}
 
@@ -169,6 +193,8 @@ void Town::process_ai()
 	{
 		LOG_MSG(" think_capture_enemy_town");
 		think_capture_enemy_town();
+		if( TOWN_GONE("think_capture_enemy_town") )
+			return;
 		LOG_MSG(misc.get_random_seed());
 	}
 
@@ -177,7 +203,7 @@ void Town::process_ai()
 	if( info.game_date%60==(town_recno+10)%60 )
 	{
 		LOG_MSG(" think_spying_town");
-		if( think_spying_town() )
+		if( think_spying_town() || TOWN_GONE("think_spying_town") )
 		{
 			LOG_MSG(misc.get_random_seed());
 			return;
@@ -189,7 +215,7 @@ void Town::process_ai()
 	if( info.game_date%60==(town_recno+20)%60 )
 	{
 		LOG_MSG(" think_counter_spy");
-		if( think_counter_spy() )
+		if( think_counter_spy() || TOWN_GONE("think_counter_spy") )
 		{
 			LOG_MSG(misc.get_random_seed());
 			return;
@@ -202,7 +228,7 @@ void Town::process_ai()
 		 population >= 5 )
 	{
 		LOG_MSG(" think_build_market");
-		if( think_build_market() )
+		if( think_build_market() || TOWN_GONE("think_build_market") )
 		{
 			LOG_MSG(misc.get_random_seed());
 			return;
@@ -223,7 +249,7 @@ void Town::process_ai()
       if( ownNation->ai_has_enough_food() )
 		{
 			LOG_MSG(" think_build_research");
-			if( think_build_research() )
+			if( think_build_research() || TOWN_GONE("think_build_research") )
 			{
 				LOG_MSG(misc.get_random_seed());
 				return;
@@ -231,7 +257,7 @@ void Town::process_ai()
 			LOG_MSG(misc.get_random_seed());
 
 			LOG_MSG(" think_build_war_factory");
-			if( think_build_war_factory() )
+			if( think_build_war_factory() || TOWN_GONE("think_build_war_factory") )
 			{
 				LOG_MSG(misc.get_random_seed());
 				return;
@@ -239,7 +265,7 @@ void Town::process_ai()
 			LOG_MSG(misc.get_random_seed());
 
 			LOG_MSG(" think_build_base");
-			if( think_build_base() )
+			if( think_build_base() || TOWN_GONE("think_build_base") )
 			{
 				LOG_MSG(misc.get_random_seed());
 				return;
@@ -251,6 +277,8 @@ void Town::process_ai()
 
 		LOG_MSG(" think_build_inn");
 		think_build_inn();
+		if( TOWN_GONE("think_build_inn") )
+			return;
 		LOG_MSG(misc.get_random_seed());
 	}
 }
@@ -1658,6 +1686,7 @@ int Town::think_spying_town_assign_to(int raceId)
 
 	//------- assign the spy now -------//
 
+	int townRecno = town_recno;
 	int unitRecno = recruit(SKILL_SPYING, raceId, COMMAND_AI);
 
 	if( !unitRecno )
@@ -1667,6 +1696,11 @@ int Town::think_spying_town_assign_to(int raceId)
 
 	int actionRecno = ownNation->add_action( targetTown->loc_x1, targetTown->loc_y1,
 							-1, -1, ACTION_AI_ASSIGN_SPY, targetTown->nation_recno, 1, unitRecno );
+
+	//--- recruiting the last villager deletes this town: don't touch it anymore ---//
+
+	if( town_array.is_deleted(townRecno) )
+		return 1;
 
 	if( !actionRecno )
 		return 0;
